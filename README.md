@@ -7,6 +7,18 @@ Statische Web-App (ES-Module, three.js), kein Build nötig. Start: `npx http-ser
 - `public/js/geo.js` Bauteile (Inseln, Treppen, Bäume, Gras), `js/life.js` Wesen, `js/post.js` Leuchten und Bildschliff
 - `public/js/engine.js` Bühne, Himmel und «Die Welt faltet sich» (`wow()`), `js/paper.js` Faltung, `js/figures.js` Sammelfiguren, `js/audio.js` Klang und Vorlesen
 - `public/js/main.js` Ablauf, Meisterflug und Einstellungen, `js/book.js` Album, Logbuch und Fliegerwerkstatt
-- `public/js/ai.js` Blatt lesen über Claude. Ausserhalb von Claude fehlt diese Verbindung: `scan()` und `items()` müssten dann einen eigenen Server aufrufen
+- `public/js/ai.js` Blatt lesen. In Claude direkt, sonst über `api/ki.js`. Die Aufträge an die KI stehen in `public/js/prompts.js`
 - `public/js/docs.js` öffnet PDF, Word, PowerPoint, OpenDocument, RTF und Text direkt auf dem Gerät (PDF mit `public/lib/pdf*.js`, Mozilla pdf.js 4.10.38, Apache 2.0)
-- `public/js/store.js` Fortschritt und Wiederholung nach 1, 3 und 7 Tagen, nur im Browser gespeichert
+- `public/js/store.js` Fortschritt und Wiederholung nach 1, 3 und 7 Tagen, im Browser gespeichert
+- `public/js/account.js` Eltern-Konto, Kinder und Abgleich mit der Datenbank
+- `api/config.js` gibt dem Browser Adresse und öffentlichen Schlüssel der Datenbank, `api/ki.js` ruft Claude auf (nur angemeldet, mit Tageslimit)
+- `supabase/schema.sql` Tabellen, Zugriffsregeln und Tageslimit
+
+## Einrichten auf Vercel
+1. Repo in Vercel importieren, nichts ändern. `public/` wird ausgeliefert, `api/` wird zu Funktionen.
+2. Supabase über den Vercel Marketplace verbinden. `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` kommen automatisch.
+3. `supabase/schema.sql` im SQL Editor von Supabase ausführen.
+4. In Supabase unter Authentication → URL Configuration die Adresse der App als Site URL und als Redirect URL eintragen.
+5. In Vercel `ANTHROPIC_API_KEY` setzen und neu deployen. Mit `CLAUDE_MODEL` lässt sich ein anderes Modell wählen (Vorgabe `claude-opus-5-6`).
+
+Ohne Supabase und Schlüssel läuft die App auch, nur ohne Konto und eigene Blätter. Supabase verschickt ohne eigenen Mailserver (SMTP) nur Mails an Mitglieder des eigenen Supabase-Teams, höchstens 2 pro Stunde.
