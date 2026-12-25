@@ -9,13 +9,14 @@ import { open, ACCEPT } from './docs.js';
 import { S, save, learn, due, flown, trip, pack, unpack } from './store.js';
 import * as audio from './audio.js';
 import * as ai from './ai.js';
+import * as account from './account.js';
 import { THREE, mat } from './geo.js';
 const { sfx } = audio, app = document.getElementById('app'), $ = s => app.querySelector(s), live = t => document.getElementById('live').textContent = t;
 const I = { doc: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.7"/>', go: '<path d="M4 12h15M13 6l6 6-6 6"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', on: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/>', off: '<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>', fig: '<path d="M2 15l10-11 10 11-10-3zM12 12v8"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>', tip: '<path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 117 0V16h-7z"/>', brush: '<path d="M4 20c3 0 5-1 5-4 0-1.500-1.200-2.500-2.500-2.500C4 13.500 4.500 17 4 20zM9 14L19 3l2 2L11 16"/>', skip: '<path d="M5 5l8 7-8 7zM18 5v14"/>' };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 const ib = (k, label, f) => { const b = el('button', 'ico'); b.innerHTML = svg(k); b.setAttribute('aria-label', label); b.title = label; b.onclick = f; return b; };
 const btn = (t, f, cls = 'btn', icon) => { const b = el('button', cls); if (icon) b.innerHTML = svg(icon); b.append(t); b.onclick = f; return b; };
-let E, epoch = 0, sweep = null; const bump = () => { sweep?.(); sweep = null; return ++epoch; }; const wait = ms => new Promise(r => setTimeout(r, ms));
+let E, epoch = 0, sweep = null, atHome = false; const bump = () => { atHome = false; sweep?.(); sweep = null; return ++epoch; }; const wait = ms => new Promise(r => setTimeout(r, ms));
 const show = (cls, ...kids) => { const s = el('section', 'scr ' + cls); s.append(...kids.filter(Boolean)); app.replaceChildren(s); return s; };
 let extra = null; const clearExtra = () => { if (extra) { extra.off?.(); E.drop(extra.o); extra = null; } };
 // ---- Welt wechseln: das Papier klappt wie eine Ziehharmonika zu und wieder auf
@@ -43,7 +44,7 @@ function gradePick(first) { const g = el('div', 'grades'); for (let i = 1; i <= 
 // ---- Startbild
 let draft = '';
 function home(msg = '') {
-  bump(); clearExtra(); if (!S.grade) return gradePick(true); E.auto = true; E.plane.obj.visible = true; E.wantSpeed = 9; E.flow = 0; audio.setFlow(0); E.target.set(E.aspect < .8 ? -.62 : -.2, E.aspect < .8 ? 2.35 : 2.1, .8); E.camera([-1.25, 2.35, 4.3], [.35, 1.05, -4]); const w = E.world;
+  bump(); clearExtra(); if (!S.grade) return gradePick(true); atHome = true; E.auto = true; E.plane.obj.visible = true; E.wantSpeed = 9; E.flow = 0; audio.setFlow(0); E.target.set(E.aspect < .8 ? -.62 : -.2, E.aspect < .8 ? 2.35 : 2.1, .8); E.camera([-1.25, 2.35, 4.3], [.35, 1.05, -4]); const w = E.world;
   const top = el('div', 'top'), logo = el('div', 'logo'); logo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13L23 3l-8 18-4-7z"/></svg>SnapPlay'; const snd = ib(audio.muted ? 'off' : 'on', 'Ton', () => { audio.start(); audio.mute(!audio.muted); S.sound = !audio.muted; save(); snd.innerHTML = svg(audio.muted ? 'off' : 'on'); }); top.append(logo, ib('brush', 'Flieger gestalten', design), ib('fig', 'Sammlung', () => book()), snd, ib('gear', 'Einstellungen', settings));
   const W = el('div', 'world' + (w.name.length > 8 ? ' long' : '')), nav = el('div', 'nav'), dots = el('i'); WORLDS.forEach((x, i) => { const b = el('button', x.id === w.id ? 'on' : ''); b.setAttribute('aria-label', x.name); b.onclick = () => go(i); dots.append(b); });
   const at = WORLDS.indexOf(w), go = i => { const n = WORLDS[(i + WORLDS.length) % WORLDS.length]; if (n === w || wipe.classList.contains('on')) return; audio.start(); draft = $('#topic')?.value || ''; fold(() => { dress(n.id); home(); }); };
@@ -59,8 +60,11 @@ function home(msg = '') {
   S.trips.slice(0, 3).forEach(m => card('Dein Blatt', m.title, () => launch(m))); packsFor(S.grade).sort((a, b) => a.g[0] === b.g[0] ? 0 : b.g[0] - a.g[0]).forEach(p => card(p.s, p.name, () => launch(fromPack(p))));
   const err = el('p', 'err', msg); err.hidden = !msg; D.append(src, file, docs, row, err, P); const scr = show('', top, W, D);
   scr.ondragover = e => e.preventDefault(); scr.ondrop = e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) scan(f, ''); };
-  ai.ready.then(() => { if (!D.isConnected) return; const c = ai.can(); if (c.text && !c.photo) snap.hidden = true; if (!c.text) { src.hidden = row.hidden = true; if (!msg) { err.hidden = false; err.className = 'note'; err.textContent = 'Wähl eine Übung und flieg los. Eigene Blätter liest SnapPlay, wenn du es in Claude öffnest.'; } } });
+  ai.ready.then(() => { if (!D.isConnected) return; const c = ai.can(); if (c.text && !c.photo) snap.hidden = true; if (!c.text) { src.hidden = row.hidden = true; if (!msg) { err.hidden = false; err.className = 'note'; err.textContent = account.on() ? 'Wähl eine Übung und flieg los. Eigene Blätter gehen mit einem Eltern-Konto.' : 'Wähl eine Übung und flieg los.'; if (account.on()) err.after(btn('Für Eltern', parents, 'link')); } } });
 }
+function parents() { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; E.resetCamera(); show('mid', account.view({ back: () => home(), play: () => home() })); }
+// Ein anderes Kind oder ein neuerer Stand von einem anderen Gerät
+account.onChange(async () => { if (!E) return; audio.mute(!S.sound); E.trailCol = TRAILS[S.trail]?.[0]; await loadSkin(); redraw(); if (atHome) { draft = $('#topic')?.value || ''; dress(S.world); home(); } });
 function greet(m, say) { const { l, o } = m.userData, k = E.world.id + '/' + l.k, neu = !S.met[k]; audio.call(o.userData.call); S.met[k] = 1; save(); say.className = 'bubble on'; say.replaceChildren(el('b', '', l.name + (neu ? ' (neu im Album): ' : ': ')), l.fact); if (voice()) audio.speak(`${l.name}. ${l.fact}`); }
 const voice = () => S.voice ?? S.grade < 4;
 function book(tab) { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; show('mid', album(tab, { back: () => home(), figures: () => shelf() })); }
@@ -71,7 +75,7 @@ function settings() {
   const seg = (o, cur, f) => { const s = el('div', 'seg'); o.forEach(([v, t]) => { const b = el('button', v === cur ? 'on' : '', t); b.onclick = () => { f(v); save(); [...s.children].forEach(x => x.classList.toggle('on', x === b)); sfx.tap(); }; s.append(b); }); return s; }, lab = (t, x) => { const l = el('div', 'lab', t); l.append(x); return l; };
   const c = el('div', 'sheet'), g = el('div', 'grades'); for (let i = 1; i <= 10; i++) { const b = el('button', S.grade === i ? 'on' : '', String(i)); b.onclick = () => { S.grade = i; save();[...g.children].forEach(x => x.classList.toggle('on', x === b)); }; g.append(b); }
   const code = el('input'); code.id = 'code'; code.type = 'text'; code.placeholder = 'SNAP-…'; code.setAttribute('aria-label', 'Flugcode'); code.style.cssText = 'flex:1;height:48px;padding:0 12px;border:2px solid;background:#fff;color:#111;font-size:16px;user-select:text;-webkit-user-select:text'; const er = el('p', 'err'), rw = el('div', 'acts'); rw.append(code, btn('Laden', async () => { try { const m = await unpack(code.value), items = clean(m.items); if (items.length < 3) throw 0; launch({ title: String(m.title || 'Flugcode').slice(0, 60), subject: String(m.subject || '').slice(0, 30), items }); } catch { er.textContent = 'Dieser Code ist unvollständig. Kopier ihn nochmals ganz.'; } }, 'btn alt'));
-  const share = document.createElement('claude-share'); c.append(el('h2', '', 'Einstellungen'), lab('Klasse', g), lab('Tempo', seg([[false, 'Normal'], [true, 'Mehr Zeit']], S.slow, v => S.slow = v)), lab('Vorlesen', seg([[true, 'An'], [false, 'Aus']], voice(), v => { S.voice = v; if (!v) audio.hush(); })), lab('Flugcode von jemandem', rw), er, share, btn('Fertig', () => home())); show('mid', c);
+  const share = document.createElement('claude-share'); c.append(el('h2', '', 'Einstellungen'), lab('Klasse', g), lab('Tempo', seg([[false, 'Normal'], [true, 'Mehr Zeit']], S.slow, v => S.slow = v)), lab('Vorlesen', seg([[true, 'An'], [false, 'Aus']], voice(), v => { S.voice = v; if (!v) audio.hush(); })), lab('Flugcode von jemandem', rw), er, share, account.on() ? btn('Eltern-Konto', parents, 'btn alt') : '', btn('Fertig', () => home())); show('mid', c);
 }
 
 // ---- Sammlung
@@ -86,7 +90,7 @@ function shelf(start) {
 let ctl; const made = new Map();
 const itemsFor = m => { if (!made.has(m)) { const p = ai.items(m, S.grade, ctl?.signal); p.catch(() => made.delete(m)); made.set(m, p); } return made.get(m); };
 function freeFlight(text, stop) {
-  bump(); const my = epoch; E.wantSpeed = 17; E.resetCamera(); const c = el('div', 'sheet dock'), h = el('b', '', text), bar = el('div', 'scanbar'), n = el('p', 'note', 'Flieg solange durch die Ringe.'); bar.append(el('i')); c.append(h, bar, n, btn('Abbrechen', stop, 'btn alt')); const pad = el('div', 'full'), s = show('low', pad, c); c.style.zIndex = 2; c.style.maxHeight = 'none'; let got = 0;
+  bump(); const my = epoch; E.wantSpeed = 17; E.resetCamera(); const c = el('div', 'sheet dock'), h = el('b', '', text), bar = el('div', 'scanbar'), n = el('p', 'note', 'Eine KI liest mit und kann sich irren. Flieg solange durch die Ringe.'); bar.append(el('i')); c.append(h, bar, n, btn('Abbrechen', stop, 'btn alt')); const pad = el('div', 'full'), s = show('low', pad, c); c.style.zIndex = 2; c.style.maxHeight = 'none'; let got = 0;
   const rings = Array.from({ length: 4 }, (_, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(.75, .09, 5, 10), mat({ basic: true, color: E.world.accent, fog: false })); m.position.set((Math.random() - .5) * 3, 1 + Math.random() * 2, -20 - i * 16); E.fx.add(m); return m; }), R = () => Math.min(2.6, E.half(6.4) * .85);
   const f = dt => { rings.forEach(m => { m.position.z += E.speed * dt; m.rotation.z += dt; if (m.position.z > 0 && !m.userData.d) { m.userData.d = 1; if (Math.hypot(m.position.x - E.pos.x, m.position.y - E.pos.y) < .85) { E.burst(m.position, 24, 4); sfx.pick(got++); m.visible = false; n.textContent = `${got} ${got === 1 ? 'Ring' : 'Ringe'} erwischt`; } } if (m.position.z > 8) { m.position.set((Math.random() - .5) * 2 * R(), .6 + Math.random() * 2.6, -56); m.userData.d = 0; m.visible = true; } }); if (my !== epoch) { E.ticks.delete(f); rings.forEach(m => E.drop(m)); } }; E.ticks.add(f);
   pad.onpointermove = e => { E.target.set((e.clientX / innerWidth * 2 - 1) * R(), 3.6 - e.clientY / innerHeight * 4, 0); }; return { say: t => { h.textContent = t; live(t); }, s };
@@ -165,5 +169,5 @@ if (E) {
   audio.mute(!S.sound); if (/[?&]test/.test(location.search)) window.__sp = { E, S, home, launch, flight, solo, book, design, voice, result, PACKS, fromPack, dress, FIGURES, shelf, route, WORLDS, GAMES, scan }; document.getElementById('boot').remove(); addEventListener('pointerdown', () => audio.start(), { once: true });
   await loadSkin();
   await Promise.race([document.fonts?.load?.('700 40px Lexend').catch(() => {}), wait(1500)]); E.plane.setSheet(worksheet('Hausaufgaben', ['3 · 7 =', 'das oder dass?', '1/3 + 1/6 =', 'go, went, …', '25 % von 80 =', 'Wo liegt Chur?']));
-  E.trailCol = TRAILS[S.trail]?.[0]; if (S.intro) { dress(S.world); home(); } else intro();
+  E.trailCol = TRAILS[S.trail]?.[0]; if (S.intro) { dress(S.world); home(); account.ready.then(() => account.fresh && account.canRead() && atHome && parents()); } else intro(); account.sync();
 }
