@@ -19,6 +19,6 @@ Statische Web-App (ES-Module, three.js), kein Build nötig. Start: `npx http-ser
 2. Supabase über den Vercel Marketplace verbinden. `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` kommen automatisch.
 3. `supabase/schema.sql` im SQL Editor von Supabase ausführen.
 4. In Supabase unter Authentication → URL Configuration die Adresse der App als Site URL und als Redirect URL eintragen.
-5. In Vercel `ANTHROPIC_API_KEY` setzen und neu deployen. Mit `CLAUDE_MODEL` lässt sich ein anderes Modell wählen (Vorgabe `claude-opus-5-6`).
+5. In Vercel `ANTHROPIC_API_KEY` setzen und neu deployen. Mit `CLAUDE_MODEL` lässt sich ein anderes Modell wählen (Vorgabe `claude-haiku-5-5`, genauer und deutlich teurer ist `claude-opus-5-6`).
 
 Ohne Supabase und Schlüssel läuft die App auch, nur ohne Konto und eigene Blätter. Supabase verschickt ohne eigenen Mailserver (SMTP) nur Mails an Mitglieder des eigenen Supabase-Teams, höchstens 2 pro Stunde.

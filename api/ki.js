@@ -45,10 +45,11 @@ export async function POST(request) {
 
   try {
     const no = await allowed(token); if (no) return fail(no === 'anmelden' ? 401 : no === 'tageslimit' ? 429 : 503, no);
-    const claude = new Anthropic({ maxRetries: 1 });
+    const model = process.env.CLAUDE_MODEL || 'claude-haiku-5-5', claude = new Anthropic({ maxRetries: 1 });
     const answer = await claude.beta.messages.stream({
-      model: process.env.CLAUDE_MODEL || 'claude-opus-5-6', max_tokens: 32000, output_config: { effort: 'medium' }, system: SYSTEM,
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      model, max_tokens: 32000, output_config: { effort: 'medium' }, system: SYSTEM,
+      // Lehnt das Modell ab, springt ein anderes ein. Für Haiku gibt es das nicht, die Anfrage würde scheitern.
+      ...(/haiku/.test(model) ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
       messages: [{ role: 'user', content: [...(b.kind === 'scan' ? images : []).map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: prompt }] }],
     }, { signal: request.signal }).finalMessage();
     if (answer.stop_reason === 'refusal') return fail(422, 'refused');
