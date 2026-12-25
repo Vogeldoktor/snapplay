@@ -18,6 +18,14 @@ const ib = (k, label, f) => { const b = el('button', 'ico'); b.innerHTML = svg(k
 const btn = (t, f, cls = 'btn', icon) => { const b = el('button', cls); if (icon) b.innerHTML = svg(icon); b.append(t); b.onclick = f; return b; };
 let E, epoch = 0, sweep = null, atHome = false; const bump = () => { atHome = false; sweep?.(); sweep = null; return ++epoch; }; const wait = ms => new Promise(r => setTimeout(r, ms));
 const show = (cls, ...kids) => { const s = el('section', 'scr ' + cls); s.append(...kids.filter(Boolean)); app.replaceChildren(s); return s; };
+// Das X oben rechts, ein Tipp neben das Blatt oder Escape gehen zurück. Der Tipp daneben zählt nicht beim Doppeltipp, der das Blatt geöffnet hat, und nicht, wenn er nur ein Eingabefeld verlässt
+const closable = (s, back) => {
+  const t0 = performance.now(); let armed = false;
+  s.onpointerdown = e => { armed = e.target === s && performance.now() - t0 > 450 && !document.activeElement?.matches('input'); };
+  s.onclick = e => { if (armed && e.target === s) { armed = false; sfx.tap(); back(); } }; s.back = back;
+  const z = el('div', 'zu'); z.append(ib('x', 'Schliessen', back)); s.prepend(z); return s;
+};
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && !wipe.classList.contains('on')) app.firstElementChild?.back?.(); });
 let extra = null; const clearExtra = () => { if (extra) { extra.off?.(); E.drop(extra.o); extra = null; } };
 // ---- Welt wechseln: das Papier klappt wie eine Ziehharmonika zu und wieder auf
 const wipe = document.getElementById('wipe'); for (let i = 0; i < 6; i++) { const s = el('i'); s.style.transitionDelay = i * 35 + 'ms'; wipe.append(s); }
@@ -62,20 +70,20 @@ function home(msg = '') {
   scr.ondragover = e => e.preventDefault(); scr.ondrop = e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) scan(f, ''); };
   ai.ready.then(() => { if (!D.isConnected) return; const c = ai.can(); if (c.text && !c.photo) snap.hidden = true; if (!c.text) { src.hidden = row.hidden = true; if (!msg) { err.hidden = false; err.className = 'note'; err.textContent = account.on() ? 'Wähl eine Übung und flieg los. Eigene Blätter gehen mit einem Eltern-Konto.' : 'Wähl eine Übung und flieg los.'; if (account.on()) err.after(btn('Für Eltern', parents, 'link')); } } });
 }
-function parents() { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; E.resetCamera(); show('mid', account.view({ back: () => home(), play: () => home() })); }
+function parents() { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; E.resetCamera(); closable(show('mid', account.view({ back: () => home(), play: () => home() })), () => home()); }
 // Ein anderes Kind oder ein neuerer Stand von einem anderen Gerät
 account.onChange(async () => { if (!E) return; audio.mute(!S.sound); E.trailCol = TRAILS[S.trail]?.[0]; await loadSkin(); redraw(); if (atHome) { draft = $('#topic')?.value || ''; dress(S.world); home(); } });
 function greet(m, say) { const { l, o } = m.userData, k = E.world.id + '/' + l.k, neu = !S.met[k]; audio.call(o.userData.call); S.met[k] = 1; save(); say.className = 'bubble on'; say.replaceChildren(el('b', '', l.name + (neu ? ' (neu im Album): ' : ': ')), l.fact); if (voice()) audio.speak(`${l.name}. ${l.fact}`); }
 const voice = () => S.voice ?? S.grade < 4;
-function book(tab) { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; show('mid', album(tab, { back: () => home(), figures: () => shelf() })); }
+function book(tab) { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; closable(show('mid', album(tab, { back: () => home(), figures: () => shelf() })), () => home()); }
 const redraw = () => E.plane.setSheet(worksheet('Hausaufgaben', ['3 · 7 =', 'das oder dass?', '1/3 + 1/6 =', 'go, went, …', '25 % von 80 =', 'Wo liegt Chur?'], E.world.accent));
-function design() { const tall = E.aspect < .8; bump(); clearExtra(); E.auto = true; E.wantSpeed = 14; E.target.set(tall ? 0 : -2.7, 2.75, tall ? .4 : -.4); E.camera([0, 3.6, 4.4], [0, tall ? -.9 : 2.2, tall ? -1.4 : -2]); show('low', studio({ back: () => home(), changed: redraw, trail: c => E.setTrail(c) })); }
+function design() { const tall = E.aspect < .8; bump(); clearExtra(); E.auto = true; E.wantSpeed = 14; E.target.set(tall ? 0 : -2.7, 2.75, tall ? .4 : -.4); E.camera([0, 3.6, 4.4], [0, tall ? -.9 : 2.2, tall ? -1.4 : -2]); closable(show('low', studio({ back: () => home(), changed: redraw, trail: c => E.setTrail(c) })), () => home()); }
 const fromPack = p => ({ title: p.name, subject: p.s, pack: p.id, items: p.make(S.grade) });
 function settings() {
   const seg = (o, cur, f) => { const s = el('div', 'seg'); o.forEach(([v, t]) => { const b = el('button', v === cur ? 'on' : '', t); b.onclick = () => { f(v); save(); [...s.children].forEach(x => x.classList.toggle('on', x === b)); sfx.tap(); }; s.append(b); }); return s; }, lab = (t, x) => { const l = el('div', 'lab', t); l.append(x); return l; };
   const c = el('div', 'sheet'), g = el('div', 'grades'); for (let i = 1; i <= 10; i++) { const b = el('button', S.grade === i ? 'on' : '', String(i)); b.onclick = () => { S.grade = i; save();[...g.children].forEach(x => x.classList.toggle('on', x === b)); }; g.append(b); }
   const code = el('input'); code.id = 'code'; code.type = 'text'; code.placeholder = 'SNAP-…'; code.setAttribute('aria-label', 'Flugcode'); code.style.cssText = 'flex:1;height:48px;padding:0 12px;border:2px solid;background:#fff;color:#111;font-size:16px;user-select:text;-webkit-user-select:text'; const er = el('p', 'err'), rw = el('div', 'acts'); rw.append(code, btn('Laden', async () => { try { const m = await unpack(code.value), items = clean(m.items); if (items.length < 3) throw 0; launch({ title: String(m.title || 'Flugcode').slice(0, 60), subject: String(m.subject || '').slice(0, 30), items }); } catch { er.textContent = 'Dieser Code ist unvollständig. Kopier ihn nochmals ganz.'; } }, 'btn alt'));
-  const share = document.createElement('claude-share'); c.append(el('h2', '', 'Einstellungen'), lab('Klasse', g), lab('Tempo', seg([[false, 'Normal'], [true, 'Mehr Zeit']], S.slow, v => S.slow = v)), lab('Vorlesen', seg([[true, 'An'], [false, 'Aus']], voice(), v => { S.voice = v; if (!v) audio.hush(); })), lab('Flugcode von jemandem', rw), er, share, account.on() ? btn('Eltern-Konto', parents, 'btn alt') : '', btn('Fertig', () => home())); show('mid', c);
+  const share = document.createElement('claude-share'); c.append(el('h2', '', 'Einstellungen'), lab('Klasse', g), lab('Tempo', seg([[false, 'Normal'], [true, 'Mehr Zeit']], S.slow, v => S.slow = v)), lab('Vorlesen', seg([[true, 'An'], [false, 'Aus']], voice(), v => { S.voice = v; if (!v) audio.hush(); })), lab('Flugcode von jemandem', rw), er, share, account.on() ? btn('Eltern-Konto', parents, 'btn alt') : '', btn('Fertig', () => home())); closable(show('mid', c), () => home());
 }
 
 // ---- Sammlung
@@ -119,7 +127,7 @@ function launch(m) {
   bump(); if (!m.photo) E.plane.setSheet(sheetFor(m)); let mode = 0; const w = E.world, ch = (S.flights[w.id] || 0) % 3; E.wantSpeed = 6; E.target.set(.7, 3, .4); E.camera([1.3, 2.7, 4.6], [.1, .2, -5]);
   const seg = (o, cur, f) => { const s = el('div', 'seg'); o.forEach(([v, t]) => { const b = el('button', v === cur ? 'on' : '', t); b.onclick = () => { f(v);[...s.children].forEach(x => x.classList.toggle('on', x === b)); sfx.tap(); }; s.append(b); }); return s; };
   const c = el('div', 'sheet res'), tags = el('div', 'tags');[...new Set(m.items.map(o => o.skill))].slice(0, 5).forEach(t => tags.append(el('span', '', t))); const acts = el('div', 'acts'), cp = btn('Code kopieren', async () => { try { await navigator.clipboard.writeText(await pack({ title: m.title, subject: m.subject, items: m.items })); cp.textContent = 'Code kopiert. Schick ihn jemandem.'; } catch { cp.textContent = 'Kopieren geht hier nicht'; } }, 'link');
-  const rule = el('p', 'note'); rule.hidden = true; acts.append(btn('Zurück', () => home(), 'btn alt'), btn('Abheben', () => { audio.start(); mode === 1 ? duel(m) : solo(m, mode === 2); }, 'btn big')); c.append(el('h2', '', m.title), m.goal ? el('p', '', m.goal) : '', tags, el('p', 'story', w.story[ch]), seg([[4, 'Kurz'], [6, 'Normal'], [9, 'Lang']], S.len, v => { S.len = v; save(); }), seg(S.grade > 3 ? [[0, 'Allein'], [1, 'Zu zweit'], [2, 'Meisterflug']] : [[0, 'Allein'], [1, 'Zu zweit']], 0, v => { mode = v; rule.textContent = v === 2 ? 'Knappe Zeit, keine Tipps, längerer Endkampf. Höchstens zwei Fehler: deine Figuren werden golden.' : v === 1 ? 'Nacheinander am gleichen Gerät, mit denselben Aufgaben.' : ''; rule.hidden = !v; }), rule, acts, cp); show('low', c);
+  const rule = el('p', 'note'); rule.hidden = true; acts.append(btn('Zurück', () => home(), 'btn alt'), btn('Abheben', () => { audio.start(); mode === 1 ? duel(m) : solo(m, mode === 2); }, 'btn big')); c.append(el('h2', '', m.title), m.goal ? el('p', '', m.goal) : '', tags, el('p', 'story', w.story[ch]), seg([[4, 'Kurz'], [6, 'Normal'], [9, 'Lang']], S.len, v => { S.len = v; save(); }), seg(S.grade > 3 ? [[0, 'Allein'], [1, 'Zu zweit'], [2, 'Meisterflug']] : [[0, 'Allein'], [1, 'Zu zweit']], 0, v => { mode = v; rule.textContent = v === 2 ? 'Knappe Zeit, keine Tipps, längerer Endkampf. Höchstens zwei Fehler: deine Figuren werden golden.' : v === 1 ? 'Nacheinander am gleichen Gerät, mit denselben Aufgaben.' : ''; rule.hidden = !v; }), rule, acts, cp); closable(show('low', c), () => home());
 }
 // ---- Ein Flug: Stationen, dann der Knüll
 async function flight(m, who, given, master) {
