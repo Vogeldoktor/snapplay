@@ -5,6 +5,7 @@ import { picture } from './backdrop.js';
 import { FIGURES } from './figures.js';
 import { S, save } from './store.js';
 import { el } from './games.js';
+import { tx } from './lang.js';
 import { skin } from './paper.js';
 
 // Das Logbuch von M.: jeder Flug bringt eine Seite. Nach allen zwanzig kommt die letzte.
@@ -27,27 +28,27 @@ const bild = (w, k) => { const p = PLACES[w][k]?.[0], i = el('i', 'bild'); if (!
 export function album(tab, { back, figures }) {
   const box = el('div', 'sheet album'), head = el('div', 'seg'), body = el('div', 'alb'), met = WORLDS.reduce((n, w) => n + w.life.filter(l => S.met[w.id + '/' + l.k]).length, 0), all = WORLDS.reduce((n, w) => n + w.life.length, 0), n = allPages();
   const views = {
-    tiere: () => { body.append(el('p', 'note', 'Tipp auf der Startseite ein Wesen an, dann steht es hier.')); for (const w of WORLDS) { const f = S.flights[w.id] || 0; body.append(el('h3', '', w.name)); const L = el('ul', 'zoo'); for (const l of w.life) { const has = S.met[w.id + '/' + l.k], li = el('li', has ? 'has' : ''); li.style.setProperty('--c', w.accent); li.append(has ? bild(w.id, l.k) : '', el('b', '', has || l.after <= f ? l.name : '? ? ?'), el('span', '', has ? l.fact : l.after <= f ? 'Wohnt schon hier. Noch nicht angetippt.' : `Zieht nach ${l.after} ${l.after === 1 ? 'Flug' : 'Flügen'} ein.`)); L.append(li); } body.append(L); } },
-    logbuch: () => { if (!n) body.append(el('p', '', 'Noch leer. Nach jedem Flug findest du eine Seite, die jemand vor dir geschrieben hat.')); for (const w of WORLDS) { const k = pages(w.id); if (!n) break; body.append(el('h3', '', `${w.name}, ${k} von 4`)); LOG[w.id].slice(0, k).forEach(t => body.append(el('p', 'page', t))); } if (n === 20) body.append(el('h3', '', 'Letzte Seite'), el('p', 'page', LAST)); },
-    figuren: () => { body.append(el('p', '', `${S.figs.length} von ${FIGURES.length} Figuren gefaltet, ${Object.keys(S.gold).length} von ${WORLDS.length} Welten vergoldet.`), el('p', 'note', 'Gold gibt es für einen Meisterflug mit höchstens zwei Fehlern.')); const b = el('button', 'btn', 'Figuren ansehen'); b.onclick = figures; body.append(b); },
+    tiere: () => { body.append(el('p', 'note', tx('Tipp auf der Startseite ein Wesen an, dann steht es hier.'))); for (const w of WORLDS) { const f = S.flights[w.id] || 0; body.append(el('h3', '', tx(w.name))); const L = el('ul', 'zoo'); for (const l of w.life) { const has = S.met[w.id + '/' + l.k], li = el('li', has ? 'has' : ''); li.style.setProperty('--c', w.accent); li.append(has ? bild(w.id, l.k) : '', el('b', '', has || l.after <= f ? tx(l.name) : '? ? ?'), el('span', '', has ? tx(l.fact) : l.after <= f ? tx('Wohnt schon hier. Noch nicht angetippt.') : tx`Zieht nach ${l.after} ${l.after === 1 ? tx('Flug') : tx('Flügen')} ein.`)); L.append(li); } body.append(L); } },
+    logbuch: () => { if (!n) body.append(el('p', '', tx('Noch leer. Nach jedem Flug findest du eine Seite, die jemand vor dir geschrieben hat.'))); for (const w of WORLDS) { const k = pages(w.id); if (!n) break; body.append(el('h3', '', tx`${tx(w.name)}, ${k} von 4`)); LOG[w.id].slice(0, k).forEach(t => body.append(el('p', 'page', tx(t)))); } if (n === 20) body.append(el('h3', '', tx('Letzte Seite')), el('p', 'page', tx(LAST))); },
+    figuren: () => { body.append(el('p', '', tx`${S.figs.length} von ${FIGURES.length} Figuren gefaltet, ${Object.keys(S.gold).length} von ${WORLDS.length} Welten vergoldet.`), el('p', 'note', tx('Gold gibt es für einen Meisterflug mit höchstens zwei Fehlern.'))); const b = el('button', 'btn', tx('Figuren ansehen')); b.onclick = figures; body.append(b); },
   };
-  const names = { tiere: `Wesen ${met}/${all}`, logbuch: `Logbuch ${n}/20`, figuren: `Figuren ${S.figs.length}/${FIGURES.length}` };
+  const names = { tiere: tx`Wesen ${met}/${all}`, logbuch: tx`Logbuch ${n}/20`, figuren: tx`Figuren ${S.figs.length}/${FIGURES.length}` };
   const show = t => { body.replaceChildren(); views[t](); body.scrollTop = 0;[...head.children].forEach(b => b.classList.toggle('on', b.dataset.t === t)); };
   for (const t in views) { const b = el('button', '', names[t]); b.dataset.t = t; b.onclick = () => show(t); head.append(b); }
-  const go = el('button', 'btn alt', 'Zurück'); go.onclick = back; box.append(head, body, go); show(tab || 'tiere'); return box;
+  const go = el('button', 'btn alt', tx('Zurück')); go.onclick = back; box.append(head, body, go); show(tab || 'tiere'); return box;
 }
 
 // Eigener Flieger: mit dem Finger auf das Blatt malen, das später fliegt
 export function studio({ back, changed, trail }) {
-  const box = el('div', 'sheet studio'), cv = el('canvas'), g = cv.getContext('2d'); cv.width = 362; cv.height = 512; cv.setAttribute('aria-label', 'Malfläche für deinen Flieger'); if (skin.img) g.drawImage(skin.img, 0, 0, 362, 512);
+  const box = el('div', 'sheet studio'), cv = el('canvas'), g = cv.getContext('2d'); cv.width = 362; cv.height = 512; cv.setAttribute('aria-label', tx('Malfläche für deinen Flieger')); if (skin.img) g.drawImage(skin.img, 0, 0, 362, 512);
   const cols = ['#ff3d5a', '#ff9f1c', '#ffd23f', '#2ec27e', '#28c7e8', '#3f6bff', '#a04bff', '#14161c', '#ffffff'], pal = el('div', 'pal'); let col = cols[0], last = null, mode = 0;
-  const names = ['Rot', 'Orange', 'Gelb', 'Grün', 'Türkis', 'Blau', 'Violett', 'Schwarz', 'Weiss']; cols.forEach((c, i) => { const b = el('button', i ? '' : 'on'); b.style.background = c; b.setAttribute('aria-label', names[i]); b.onclick = () => { col = c; [...pal.children].forEach(x => x.classList.toggle('on', x === b)); }; pal.append(b); });
+  const names = [tx('Rot'), tx('Orange'), tx('Gelb'), tx('Grün'), tx('Türkis'), tx('Blau'), tx('Violett'), tx('Schwarz'), tx('Weiss')]; cols.forEach((c, i) => { const b = el('button', i ? '' : 'on'); b.style.background = c; b.setAttribute('aria-label', names[i]); b.onclick = () => { col = c; [...pal.children].forEach(x => x.classList.toggle('on', x === b)); }; pal.append(b); });
   const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 362, (e.clientY - r.top) / r.height * 512]; };
   const dot = (a, b) => { for (const m of mode ? [0, 1] : [0]) { const X = x => m ? 362 - x : x; g.strokeStyle = col; g.lineWidth = 20; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(a[0]), a[1]); g.lineTo(X(b[0]) + .01, b[1]); g.stroke(); } };
   cv.onpointerdown = e => { cv.setPointerCapture?.(e.pointerId); last = at(e); dot(last, last); }; cv.onpointermove = e => { if (!last) return; const p = at(e); dot(last, p); last = p; }; cv.onpointerup = cv.onpointercancel = () => { if (last) store(); last = null; };
   const store = () => { S.paint = cv.toDataURL('image/png'); save(); loadSkin().then(changed); };
-  const row = el('div', 'acts'), mir = el('button', 'btn alt', 'Spiegeln: aus'), clr = el('button', 'btn alt', 'Neues Blatt'), ok = el('button', 'btn', 'Fertig'); mir.onclick = () => { mode = 1 - mode; mir.textContent = 'Spiegeln: ' + (mode ? 'an' : 'aus'); }; clr.onclick = () => { g.clearRect(0, 0, 362, 512); S.paint = ''; save(); skin.img = null; changed(); }; ok.onclick = back; row.append(mir, clr, ok);
-  const tr = el('div', 'trs'), have = total(); TRAILS.forEach(([c, name, need], i) => { const b = el('button', S.trail === i ? 'on' : ''), s = el('i'); s.style.background = Array.isArray(c) ? `linear-gradient(90deg,${c.join()})` : c || 'var(--accent)'; b.append(s, el('span', '', need > have ? `ab ${need} Flügen` : name)); b.disabled = need > have; b.onclick = () => { S.trail = i; save(); trail(c); [...tr.children].forEach(x => x.classList.toggle('on', x === b)); }; tr.append(b); });
-  const wrap = el('div', 'paint'); wrap.append(cv, pal); box.append(el('h2', '', 'Dein Flieger'), wrap, el('b', '', 'Leuchtspur'), tr, row); return box;
+  const row = el('div', 'acts'), mir = el('button', 'btn alt', tx('Spiegeln: aus')), clr = el('button', 'btn alt', tx('Neues Blatt')), ok = el('button', 'btn', tx('Fertig')); mir.onclick = () => { mode = 1 - mode; mir.textContent = mode ? tx('Spiegeln: an') : tx('Spiegeln: aus'); }; clr.onclick = () => { g.clearRect(0, 0, 362, 512); S.paint = ''; save(); skin.img = null; changed(); }; ok.onclick = back; row.append(mir, clr, ok);
+  const tr = el('div', 'trs'), have = total(); TRAILS.forEach(([c, name, need], i) => { const b = el('button', S.trail === i ? 'on' : ''), s = el('i'); s.style.background = Array.isArray(c) ? `linear-gradient(90deg,${c.join()})` : c || 'var(--accent)'; b.append(s, el('span', '', need > have ? tx`ab ${need} Flügen` : tx(name))); b.disabled = need > have; b.onclick = () => { S.trail = i; save(); trail(c); [...tr.children].forEach(x => x.classList.toggle('on', x === b)); }; tr.append(b); });
+  const wrap = el('div', 'paint'); wrap.append(cv, pal); box.append(el('h2', '', tx('Dein Flieger')), wrap, el('b', '', tx('Leuchtspur')), tr, row); return box;
 }
 export const loadSkin = () => new Promise(r => { if (!S.paint) { skin.img = null; return r(); } const i = new Image(); i.onload = () => { skin.img = i; r(); }; i.onerror = () => r(); i.src = S.paint; });
