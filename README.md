@@ -6,7 +6,7 @@ Statische Web-App (ES-Module, three.js), kein Build nötig. Start: `npx http-ser
 - `public/js/worlds.js` fünf Mottos: Farben, Bauplan, Klang, Geschichte. Ein neues Motto ist ein neuer Eintrag in `WORLDS`
 - `public/js/geo.js` Bauteile (Inseln, Treppen, Bäume, Gras), `js/life.js` Wesen, `js/post.js` Leuchten und Bildschliff
 - `public/js/engine.js` Bühne, Himmel und «Die Welt faltet sich» (`wow()`), `js/paper.js` Faltung, `js/figures.js` Sammelfiguren, `js/audio.js` Klang und Vorlesen
-- `public/js/main.js` Ablauf, Meisterflug und Einstellungen, `js/book.js` Album, Logbuch und Fliegerwerkstatt
+- `public/js/main.js` Ablauf, Stapel für mehrere Blätter (`collect()`, höchstens 10 Seiten), Meisterflug und Einstellungen, `js/book.js` Album, Logbuch und Fliegerwerkstatt
 - `public/js/ai.js` Blatt lesen. In Claude direkt, sonst über `api/ki.js`. Die Aufträge an die KI stehen in `public/js/prompts.js`
 - `public/js/docs.js` öffnet PDF, Word, PowerPoint, OpenDocument, RTF und Text direkt auf dem Gerät (PDF mit `public/lib/pdf*.js`, Mozilla pdf.js 4.10.38, Apache 2.0)
 - `public/js/store.js` Fortschritt und Wiederholung nach 1, 3 und 7 Tagen, im Browser gespeichert
