@@ -116,4 +116,4 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 @media(max-width:480px){.grades{grid-template-columns:1fr 1fr;gap:6px}.grades button{flex-direction:row;justify-content:space-between;min-height:46px;padding:4px 12px}.grades button:last-child{flex-direction:column;justify-content:center;gap:0}}
 @media(max-width:340px){.scr:has(>.sheet>.grades){padding:8px}.sheet:has(>.grades){padding:12px;gap:6px}.sheet:has(>.grades)>h2{font-size:22px}.sheet:has(>.grades)>.note{font-size:12px;line-height:1.3}.grades{gap:4px}.grades button{min-height:44px;padding:4px 6px;font-size:12.5px}.lab .note{font-size:13px}}
 /* Die drei Sprachen passen auf schmalen Bildschirmen nicht nebeneinander */
-@media(max-width:340px){.seg.tongue{grid-auto-flow:row}}
+@media(max-width:340px){.seg.tongue{grid-auto-flow:row}:lang(fr) .grades button{font-size:14px}}
