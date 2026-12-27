@@ -25,7 +25,7 @@ export const PLACES = {
   gipfel: {
     ballon: [{ f: 'ballon0', s: .19, x: .115, y: .05, z: .9, bob: .02, bs: .3, turn: .04 }, { f: 'ballon1', s: .085, x: -.165, y: .06, z: .4, bob: .015, bs: .25, turn: .04, haze: .16 }, { f: 'ballon2', s: .055, x: .0, y: .30, z: .2, bob: .012, bs: .2, haze: .3 }, { f: 'ballon3', s: .045, x: .21, y: .33, z: .2, bob: .012, bs: .2, haze: .35 }],
     adler: [{ f: 'adler', s: .12, x: .1, y: .32, z: .8, vx: .032, span: 1.6, arc: .06, ...vogel, call: 'ruf' }, { f: 'adler', s: .05, x: .6, y: .22, z: .4, vx: -.02, span: 1.6, ...vogel, haze: .2, call: 'ruf' }],
-    murmel: [{ f: 'murmel', s: .085, x: .175, y: -.265, z: 1, ...steht, flip: -1, call: 'ruf' }],
+    murmel: [{ f: 'murmel', s: .07, x: -.195, y: -.215, z: 1, ...steht, call: 'ruf' }],
     steinbock: [{ f: 'steinbock', s: .12, x: .195, y: -.145, z: 1, ...steht, flip: -1, call: 'brumm' }],
     falter: [{ f: ['falter_gipfel0', 'falter_gipfel1', 'falter_gipfel2'], n: 15, s: .021, x: .13, y: -.17, z: 1, box: [.24, .14], bob: .02, flap: 1 }] },
   nacht: {

@@ -223,9 +223,16 @@ async function bruecke(c, list) {
 }
 
 export function knullMesh(size = 1.9) {
-  const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, A = [], V = new THREE.Vector3(); const planes = Array.from({ length: 26 }, (_, i) => new THREE.Vector3(Math.sin(i * 12.9), Math.cos(i * 7.7), Math.sin(i * 4.1 + 1)).normalize());
-  for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).normalize(); let m = 0; planes.forEach((n, k) => m = Math.max(m, V.dot(n) * (.86 + (k % 5) * .06))); const crease = Math.abs(Math.sin(V.x * 9 + V.y * 5) * Math.sin(V.y * 8 - V.z * 7)); A.push(V.x, V.y, V.z, m * 1.02 - crease * .13); }
-  const m = new THREE.Mesh(g, mat({ color: '#f3ead6', emissive: '#6b5a48', emissiveIntensity: .35, fog: false })); m.userData.smooth = s => { for (let i = 0; i < p.count; i++) { const k = i * 4, r = THREE.MathUtils.lerp(A[k + 3], 1, s) * size; p.setXYZ(i, A[k] * r, A[k + 1] * r, A[k + 2] * r); } p.needsUpdate = true; g.computeVertexNormals(); }; m.userData.smooth(0); return m;
+  // Zerknülltes Papier: unregelmässige, scharf geknickte Flächen. Was tiefer liegt, ist dunkler
+  const g = new THREE.IcosahedronGeometry(1, 11), p = g.attributes.position, n = p.count, A = new Float32Array(n * 4), C = new Float32Array(n * 3), V = new THREE.Vector3(), seen = new Map(); let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, dir = () => new THREE.Vector3(R() - .5, R() - .5, R() - .5).normalize();
+  const big = Array.from({ length: 26 }, () => [dir(), .88 + R() * .14]), folds = [[2.4, .10], [3.1, .085], [4.3, .06], [5.6, .045]].map(([f, h]) => [dir().multiplyScalar(f), R() * 9, h]), falt = x => Math.abs((x - Math.floor(x)) * 2 - 1) - .5;
+  for (let i = 0; i < n; i++) {
+    V.fromBufferAttribute(p, i).normalize(); const key = [V.x, V.y, V.z].map(v => Math.round(v * 1e3)).join(); let q = seen.get(key);
+    if (!q) { V.x += (R() - .5) * .10; V.y += (R() - .5) * .10; V.z += (R() - .5) * .10; V.normalize(); let r = 1.14, d = 0; for (const [q, h] of big) { const c = V.dot(q); if (c > .3) r = Math.min(r, h / c); } for (const [q, o, h] of folds) d += h * falt(V.dot(q) * .5 + o); d += (R() - .5) * .055; seen.set(key, q = [V.x, V.y, V.z, r + d, Math.max(.5, Math.min(1, .88 + d * 2.2))]); }
+    A.set(q.slice(0, 4), i * 4); C.set([q[4], q[4] * .985, q[4] * .95], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const M = mat({ color: '#fbf4e4', emissive: '#6b5a48', emissiveIntensity: .16, fog: false }); M.vertexColors = true; const m = new THREE.Mesh(g, M);
+  m.userData.smooth = s => { for (let i = 0; i < n; i++) { const k = i * 4, r = THREE.MathUtils.lerp(A[k + 3], 1, s) * size; p.setXYZ(i, A[k] * r, A[k + 1] * r, A[k + 2] * r); } p.needsUpdate = true; g.computeVertexNormals(); }; m.userData.smooth(0); return m;
 }
 async function knull(c, list) {
   const e = c.e; e.wantSpeed = 20; e.target.set(0, -1.9, 2.4); e.camera([0, 1.3, 7], [0, 1.2, -4]); const S = e.aspect > .9 ? 1.9 : Math.min(1.75, e.half(10.4) * .62), g = new THREE.Group(), ball = knullMesh(S); g.add(ball); g.position.set(0, 1.4, -40); e.fx.add(g); c.trash(g); let vx = 0, vy = 0, down = null, sz = 1; sfx.crumple();
