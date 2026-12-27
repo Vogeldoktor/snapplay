@@ -21,7 +21,7 @@ if WHAT == 'welten':
             if l == 'sky': full = im.convert('RGBA')
             else: full.alpha_composite(im)
             C = crops(im)
-            if l == 'near': n = im.width; h = round(n*.3125); q = Image.new('RGBA', (h*2, n)); q.paste(im.crop((round(n*.03), 0, round(n*.03)+h, n)), (0, 0)); q.paste(im.crop((n-round(n*.03)-h, 0, n-round(n*.03), n)), (h, 0)); C['h'] = q # Hochformat: Pflanzen vom Rand hereinrücken
+            if l == 'near': n = im.width; h = round(n*.3125); q = Image.new('RGBA', (h*2, n)); li = round(n*(.14 if w == 'nacht' else .03)); q.paste(im.crop((li, 0, li+h, n)), (0, 0)); q.paste(im.crop((n-round(n*.03)-h, 0, n-round(n*.03), n)), (h, 0)); C['h'] = q # Hochformat: Pflanzen vom Rand hereinrücken
             for k, c in C.items(): f = f'{OUT}/{w}/{k}_{l}.webp'; c.save(f, quality=80 if l != 'sky' else 84, method=5, **({} if l == 'sky' else dict(alpha_quality=88))); tot += os.path.getsize(f)
         for l in ('mid', 'far'):
             im = Image.open(f'{SRC}/{w}_{l}_m.png').convert('RGBA'); bg = Image.new('RGBA', im.size, (0, 0, 0, 255)); bg.alpha_composite(im); im = bg.convert('RGB').filter(ImageFilter.GaussianBlur(1.2))

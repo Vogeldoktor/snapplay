@@ -48,11 +48,11 @@ def build():
     # Laternen, Lichterketten, Bäume
     B, G = Buf(), Buf()
     for s in (-1, 1):
-        for i in range(10): yy = 6+i*7.2+(s > 0)*3; x = s*3.75; v, f = tube([[x, yy, 0], [x, yy, 1.2], [x, yy, 2.75]], [.07, .035, .03], 8); B.add(v, f); vv, ff = ico(3); G.add(vv*[.15, .15, .2]+[x, yy, 2.95], ff[:, [0, 1, 2, 2]], (1, .62, .26)); bx(B, [.34, .34, .05], [x, yy, 3.14]); (yy < 62) and point((x, yy, 2.9), (1, .58, .25), 52, .15)
+        for i in range(10): yy = 6+i*7.2+(s > 0)*3; x = s*3.75; v, f = tube([[x, yy, 0], [x, yy, 1.2], [x, yy, 2.75]], [.07, .035, .03], 8); B.add(v, f); vv, ff = ico(4); G.add(vv*[.15, .15, .2]+[x, yy, 2.95], ff[:, [0, 1, 2, 2]], (1, .62, .26)); bx(B, [.34, .34, .05], [x, yy, 3.14]); (yy < 62) and point((x, yy, 2.9), (1, .58, .25), 52, .15)
     ir = M('eisen'); obj(B.mesh(), ir.done(ir.bsdf(Base__Color=(.015, .017, .02), Roughness=.4, Metallic=.8))); K = Buf(); pc = [(1, .16, .10), (1, .50, .10), (.10, .62, .55), (.95, .20, .45), (1, .75, .3)]
     for i, (yy, z) in enumerate([(13, 7.4), (20, 6.6), (28, 8.0), (38, 7.2), (50, 8.)]):
         t = np.linspace(-1, 1, 26); pa = np.stack([t*6.5, yy+.6*t, z-1.5*(1-t*t)], -1); v, f = tube(pa, .014, 4); K.add(v, f)
-        for q in range(1, 13): u = -1+2*q/13; vv, ff = ico(3); R = .19+.10*((q*7+i) % 3)/2; G.add(vv*[R, R, R*(1-.14*0)]*(1+.03*np.cos(np.arctan2(vv[:, 1], vv[:, 0])*14))[:, None]+[u*6.5, yy+.6*u, z-1.5*(1-u*u)-.16-R], ff[:, [0, 1, 2, 2]], np.array(pc[(q+i) % 5])*.8)
+        for q in range(1, 13): u = -1+2*q/13; vv, ff = ico(5); R = .19+.10*((q*7+i) % 3)/2; G.add(vv*[R, R, R*(1-.14*0)]*(1+.03*np.cos(np.arctan2(vv[:, 1], vv[:, 0])*14))[:, None]+[u*6.5, yy+.6*u, z-1.5*(1-u*u)-.16-R], ff[:, [0, 1, 2, 2]], np.array(pc[(q+i) % 5])*.8)
         [point((u*6.5, yy, z-1.4), (1, .5, .25), 30, .5) for u in (-.5, .5)]
     obj(K.mesh(), ir.m); obj(G.mesh(), lm)
     gm = leafmat('laub', (.06, .10, .025), (.16, .13, .03), .4); bk = barkmat('rinde', (.04, .03, .025), (.16, .11, .08)); T = [tree(4.6, i, 26, (.16, .06), .42, r0=.12, first=.42, kids=(7, 5, 4)) for i in (2, 5)]; P = np.array([[-5.0, 17, 0], [5.0, 23, 0], [-4.8, 31, 0], [4.8, 40, 0], [-4.8, 50, 0]]); I = [0, 1, 0, 1, 0]; rt = np.zeros((5, 3)); rt[:, 2] = np.arange(5)*1.3; scatter(P, rt, [.72, .74, .8, .8, .85], [proto(a, bk) for a, _ in T], 'mid', I); scatter(P, rt, [.72, .74, .8, .8, .85], [proto(b, gm) for _, b in T], 'mid', I)

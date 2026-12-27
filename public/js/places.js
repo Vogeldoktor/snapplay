@@ -43,4 +43,4 @@ export const MOOD = {
   orbit: { sun: [.6, .4], ray: [1, .8, .6], rays: 0, fog: [.30, .16, .40], mist: 0, flow: 0, wind: 1, glow: 1, fall: 1, calm: [.13, .09, .19] },
   urzeit: { sun: [-.42, .46], ray: [1, .86, .56], rays: .40, fog: [.93, .88, .74], mist: .42, flow: .07, wind: 1.5, fall: 1, calm: [.27, .33, .25] },
   gipfel: { sun: [-.52, .48], ray: [1, .93, .8], rays: .22, fog: [.88, .92, .97], mist: .38, flow: .08, wind: 1, fall: 1, calm: [.27, .38, .46] },
-  nacht: { sun: [.02, .43], ray: [.6, .62, 1], rays: .06, fog: [.42, .20, .42], mist: .16, flow: .04, wind: .8, glow: .5, calm: [.10, .08, .17] } };
+  nacht: { sun: [.02, .43], ray: [.6, .62, 1], rays: 0, fog: [.42, .20, .42], mist: .16, flow: .04, wind: .8, glow: .5, calm: [.10, .08, .17] } };
