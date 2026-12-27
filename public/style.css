@@ -98,6 +98,9 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 @media(max-width:480px){.pile{grid-template-columns:repeat(3,1fr);gap:8px}.pile~.acts .btn{padding:8px 10px}}
 @media(max-width:340px){.mid h2{font-size:22px}.pile{max-height:38vh}.leaf .ico{width:36px;height:36px}.leaf .ico svg{width:24px;height:24px;translate:6px -6px}.leaf small{font-size:10px;padding:4px}.pile~.acts .btn{padding:8px 4px;font-size:14px}.pile~.acts .btn svg{display:none}.pile~.btn.big{font-size:15px;min-height:48px;padding:8px 4px}}
 
+/* Pause zum Staunen: die Mitte bleibt frei */
+.pause{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:0 20px 7vh;color:#fff;text-align:center;text-shadow:0 2px 14px #000b}.pause h2{font-size:clamp(28px,8vw,46px);animation:pop2 .45s both}.pause small{font-size:15px;font-weight:600}.lab>.note{font-weight:400}
+
 /* Eltern-Konto */
 .txt{flex:1 1 180px;min-width:0;height:48px;padding:0 12px;border:2px solid;background:#fff;color:#111;font-size:16px;user-select:text;-webkit-user-select:text}
 .mods button.on{outline:3px solid var(--accent);outline-offset:-3px}.sheet details>:not(summary){margin-top:8px}
@@ -124,3 +127,4 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 @media(max-width:340px){.scr:has(>.sheet>.grades){padding:8px}.sheet:has(>.grades){padding:12px;gap:6px}.sheet:has(>.grades)>h2{font-size:22px}.sheet:has(>.grades)>.note{font-size:12px;line-height:1.3}.grades{gap:4px}.grades button{min-height:44px;padding:4px 6px;font-size:12.5px}.lab .note{font-size:13px}}
 /* Die drei Sprachen passen auf schmalen Bildschirmen nicht nebeneinander */
 @media(max-width:340px){.seg.tongue{grid-auto-flow:row}:lang(fr) .grades span{display:none}}
+@media(max-width:340px){.res>.acts:has(>:nth-child(3)){flex-wrap:wrap}.res>.acts:has(>:nth-child(3)) .btn{min-height:42px;padding:6px 8px}}

@@ -1,12 +1,12 @@
 // Bühne: Renderer, Licht, Himmel, Kamera, endlose Welt, Bewohner, Flieger, Papierschnipsel, Textkarten.
-import { THREE, mat, rng, bend, time, U, NOISE, softTex } from './geo.js';
+import { THREE, mat, rng, bend, time, U, NOISE, softTex, quiet } from './geo.js';
 import { WORLDS, CHUNK } from './worlds.js';
 import { MAKE } from './life.js';
 import { Post } from './post.js';
 import { PaperPlane, worksheet } from './paper.js';
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), C3 = x => new THREE.Color(x), clear = g => { g.traverse(o => { if (o === g) return; o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); g.clear(); };
-const SKY = `varying vec3 d; uniform vec3 a,b,c,s,clC,n1,n2,fg; uniform float sr,cl,st,ne,au,uTime; uniform vec3 uSunD;
+const SKY = `varying vec3 d; uniform vec3 a,b,c,s,clC,n1,n2,fg; uniform float sr,cl,st,ne,au,uTime,uFocus; uniform vec3 uSunD,uQuiet;
 ${NOISE}
 void main(){ vec3 n = normalize(d); float h = n.y; vec3 k = h>0. ? mix(c,b,smoothstep(0.,.3,h)) : mix(c, fg, smoothstep(0.,-.12,h)*(1.-ne)); k = mix(k,a,smoothstep(.2,.9,h)); vec2 p = n.xz/(abs(h)+.22);
   float q = distance(n, uSunD);
@@ -14,7 +14,7 @@ void main(){ vec3 n = normalize(d); float h = n.y; vec3 k = h>0. ? mix(c,b,smoot
   if (st > 0.) { vec2 g = vec2(atan(n.x,-n.z)*40., n.y*46.); for (int i=0;i<2;i++) { vec2 e = floor(g), f = fract(g)-.5; float r = hh(e+float(i)*17.); vec2 o = vec2(hh(e+3.1), hh(e+7.7))-.5; float z = length(f-o*.7); k += vec3(1.,.93,.85)*smoothstep(.09*r,0.,z)*step(.72,r)*st*(1.2+.8*sin(uTime*(1.+r*3.)+r*60.))*(ne > 0. ? 1. : smoothstep(.02,.3,h)); g = g*.53+9.; } }
   if (au > 0.) { float x = atan(n.x,-n.z); float y = h - .26 - .09*sin(x*3.+uTime*.12) - .05*sin(x*7.-uTime*.2); float ray = .55+.45*vn(vec2(x*26.+uTime*.3, 1.)); float e = smoothstep(0.,.03,y)*exp(-max(y,0.)*7.)*ray; k += mix(vec3(.15,1.,.6), vec3(.75,.25,1.), smoothstep(.02,.28,y))*e*au*1.1; }
   if (cl > 0. && h > 0.) { vec2 m = p*1.15 + vec2(uTime*.006, uTime*.012); float f = fb(m + fb(m*1.9)*.55), e = smoothstep(.47,.78,f)*smoothstep(.015,.22,h); float lit = clamp((f - fb(m + uSunD.xz*.22 + fb(m*1.9)*.55))*3.+.55, 0., 1.); k = mix(k, mix(clC*.72 + b*.12, clC*1.06 + s*.12, lit), e*cl); k += s*pow(1.-e,2.)*e*exp(-q*2.4)*cl*1.6; }
-  k += s*(.5*exp(-q*4.) + .28*exp(-q*13.)); if (sr > 0.) k = mix(k, s*2.6, 1.-smoothstep(sr, sr+.012, q)); gl_FragColor = vec4(k,1.); }`;
+  k += s*(.5*exp(-q*4.) + .28*exp(-q*13.)); if (sr > 0.) k = mix(k, s*2.6, 1.-smoothstep(sr, sr+.012, q)); ${quiet('k')} gl_FragColor = vec4(k,1.); }`;
 export class Engine {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -23,11 +23,11 @@ export class Engine {
     this.env = new THREE.Group(); this.far = new THREE.Group(); this.fx = new THREE.Group(); this.zoo = new THREE.Group(); this.scene.add(this.env, this.far, this.fx, this.zoo);
     const sun = this.sun = new THREE.DirectionalLight(0xffffff, 2); this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .06; sun.target.position.set(0, -3, -13); this.scene.add(sun, sun.target, this.hemi);
     const v = x => ({ value: x }), c = () => v(new THREE.Color());
-    this.skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: c(), b: c(), c: c(), s: c(), clC: c(), n1: c(), n2: c(), fg: c(), sr: v(.05), cl: v(0), st: v(0), ne: v(0), au: v(0), uTime: time, uSunD: U.uSunD }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: SKY });
+    this.skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: c(), b: c(), c: c(), s: c(), clC: c(), n1: c(), n2: c(), fg: c(), sr: v(.05), cl: v(0), st: v(0), ne: v(0), au: v(0), uTime: time, uSunD: U.uSunD, uFocus: U.uFocus, uQuiet: U.uQuiet }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: SKY });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), this.skyMat); sky.frustumCulled = false; sky.renderOrder = -10; this.scene.add(sky); this.sky = sky;
     this.plane = new PaperPlane(mat); this.plane.inner.children.forEach(m => m.castShadow = true); this.plane.setSheet(worksheet('Hausaufgaben', ['3 · 7 =', 'das / dass', '⅓ + ⅙ =', 'to go, went, gone', '25 % von 80', 'Wo liegt Chur?']));
     this.scene.add(this.plane.obj);
-    this.pos = new THREE.Vector3(0, 1, 0); this.target = new THREE.Vector3(0, 1, 0); this.speed = 9; this.wantSpeed = 9; this.roll = 0; this.spin = 0; this.flow = 0; this.shake = 0; this.kick = 0; this.look = new THREE.Vector2(); this.lk = new THREE.Vector2();
+    this.pos = new THREE.Vector3(0, 1, 0); this.target = new THREE.Vector3(0, 1, 0); this.speed = 9; this.wantSpeed = 9; this.roll = 0; this.spin = 0; this.flow = 0; this.shake = 0; this.kick = 0; this.focus = 0; this.focusGoal = 0; this.look = new THREE.Vector2(); this.lk = new THREE.Vector2();
     this.camGoal = { p: new THREE.Vector3(0, 2.3, 6.4), l: new THREE.Vector3(0, 1.1, -8) }; this.camL = new THREE.Vector3(0, 1.1, -8); this.camP = new THREE.Vector3(0, 2.3, 6.4);
     this.ticks = new Set(); this.auto = true; this.movers = []; this.air = []; this.makeTrail(); this.makeScraps(); this.makeSparks();
     addEventListener('resize', () => this.size()); addEventListener('pointermove', e => this.look.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5), { passive: true }); this.size();
@@ -45,7 +45,7 @@ export class Engine {
   setWorld(id, { flights = 99, guest } = {}) {
     const w = this.world = WORLDS.find(x => x.id === id) || WORLDS[0]; [this.env, this.far, this.zoo].forEach(clear); this.show = null;
     const u = this.skyMat.uniforms, A = w.air; u.a.value.set(w.sky[0]); u.b.value.set(w.sky[1]); u.c.value.set(w.sky[2]); u.s.value.set(w.sun.c); u.fg.value.set(w.fog); u.sr.value = w.sun.r; u.clC.value.set(A.clC || '#fff'); u.n1.value.set(A.n1 || '#000'); u.n2.value.set(A.n2 || '#000'); for (const k of ['cl', 'st', 'ne', 'au']) u[k].value = A[k] || 0;
-    U.uSunD.value.set(...w.sun.d).normalize(); U.uSunC.value.set(w.sun.c); U.uHaze.value = w.haze; [U.uCaus.value, U.uShade.value, U.uRim.value] = w.shine; this.post.mix.uniforms.tint.value.set(w.tint);
+    U.uSunD.value.set(...w.sun.d).normalize(); U.uSunC.value.set(w.sun.c); U.uHaze.value = w.haze; [U.uCaus.value, U.uShade.value, U.uRim.value] = w.shine; U.uQuiet.value.set(w.sky[1]).lerp(C3(w.fog), .5).multiplyScalar(.62); this.post.mix.uniforms.tint.value.set(w.tint);
     this.scene.fog = new THREE.FogExp2(w.fog, w.fogD); const L = w.light; this.sun.color.set(L[0]); this.sun.intensity = L[1]; this.sun.position.set(w.sun.d[0] * 34, 28, w.sun.d[2] * 14 - 13); this.hemi.color.set(L[4]); this.hemi.groundColor.set(L[2]); this.hemi.intensity = L[3];
     this.chunks = []; for (let i = 0; i < 4; i++) { const c = w.chunk(rng(i * 77 + 13), i); c.position.z = 14 - i * CHUNK; this.env.add(c); this.chunks.push(c); }
     (w.still?.() || []).forEach(m => this.env.add(m)); w.far(this.far); this.movers = [];
@@ -76,7 +76,7 @@ export class Engine {
   wow() {
     if (this.show || !this.zoo.visible) return; const w = this.world, S = { wal: [2.1, 1.2, 6], sternwal: [2, 1.4, 6], trex: [2.1, -4.2, 5], ballon: [2.3, .5, 7], drache: [1.35, 3.2, 6] }[w.wow], many = w.wow === 'ballon' ? 4 : 1, g = new THREE.Group(), cols = [undefined, [['#2f86d6', '#ffffff', '#ffd23f']], [['#8a4bd8', '#ff8fd0', '#ffffff']], [['#22a06b', '#fff2b0', '#ff4b3e']]];
     for (let i = 0; i < many; i++) { const o = MAKE[w.wow](...(many > 1 ? cols[i] || [] : [])); o.position.set(many > 1 ? [-7, 6, -13, 12][i] : 0, many > 1 ? [-4, -6, 0, -1][i] : 0, many > 1 ? -i * 5 : 0); g.add(o); } this.foldGoal = calm ? 0 : 1; g.scale.setScalar(S[0] * (this.aspect < .8 ? .8 : 1)); this.zoo.add(g); let t = 0, sp = 0, x = this.aspect < .8 ? 1 : 1.6; const dur = S[2];
-    this.show = (dt, T) => { t += dt; const k = t / dur; if (k > .72) this.foldGoal = 0; if (k >= 1) { clear(g); g.removeFromParent(); this.show = null; return; } g.children.forEach(o => o.userData.tick?.(T, dt));
+    this.show = (dt, T) => { t += dt * (this.focusGoal === 1 ? 5 : 1); /* die nächste Frage ist da: rasch abtreten */ const k = t / dur; if (k > .72) this.foldGoal = 0; if (k >= 1) { clear(g); g.removeFromParent(); this.show = null; return; } g.children.forEach(o => o.userData.tick?.(T, dt));
       if (many > 1) g.position.set(0, -14 + k * 34, -26); else if (w.wow === 'trex') { g.position.set(-9 * x + k * 9 * x, S[1], -30 + 14 * Math.sin(k * 3.14)); g.rotation.y = 2.5 - k * .6; if (k > .3) this.shake = Math.max(this.shake, .25); } else { g.position.set((-15 + k * 30) * x, S[1] + Math.sin(k * 3.14) * 3, -23 + Math.sin(k * 3.14) * 6); g.rotation.set(0, -1.35 - k * .3, Math.sin(k * 6) * .1); }
       sp -= dt; if (sp < 0) { const R = () => (Math.random() - .5) * 2; if (w.id === 'nacht') { sp = .4; const c = [['#ff4f7a', '#ffd23f'], ['#4fe0ff', '#ffffff'], ['#8dff6a', '#ffd98a'], ['#c78bff', '#ff8fd0']][Math.floor(Math.random() * 4)]; this.spark({ x: R() * 13 * x, y: 7 + Math.random() * 8, z: -32 }, 60, 8, c, 3.2); this.onBang?.(); } else if (w.id === 'urzeit') { sp = .12; this.spark({ x: -34 * .8, y: 16, z: -130 }, 18, 14, ['#ffb52e', '#ff5a1f', '#fff0a0'], 14, 3, [0, 32, 0]); } else if (w.id === 'orbit') { sp = .5; this.spark({ x: R() * 14, y: R() * 7 + 4, z: -34 }, 26, 4, ['#8ff5ff', '#ffb9f2', '#ffffff'], 0); } else if (w.id === 'tiefsee') { sp = .1; this.spark({ x: g.position.x + R() * 3, y: g.position.y + R(), z: g.position.z }, 6, 1.4, ['#bffcff', '#ffffff'], -3, 2.4); } else { sp = .25; this.burst(new THREE.Vector3(R() * 5, 6, -4), 14, 3); } } };
     return true;
@@ -86,14 +86,16 @@ export class Engine {
   camera(p, l) { this.camGoal.p.set(...p); this.camGoal.l.set(...l); }
   resetCamera() { this.camera([0, 2.3, 6.4], [0, 1.1, -8]); }
   step(dt) {
-    time.value += dt; const t = time.value; this.speed = damp(this.speed, this.wantSpeed, 2.2, dt); const dz = this.speed * dt;
+    // focus: 1, solange eine Frage offen ist. Wind, Wasser, Tiere und Fahrt werden dann langsamer. Schub nach der Antwort (wantSpeed über 20) bleibt schnell
+    this.focus = damp(this.focus, this.focusGoal, this.focusGoal > this.focus ? 2.4 : 1.3, dt); const F = U.uFocus.value = this.focus, slow = 1 - F * .6;
+    time.value += dt * slow; const t = time.value; this.speed = damp(this.speed, this.wantSpeed * (this.wantSpeed > 20 ? 1 : slow), 2.2, dt); const dz = this.speed * dt;
     this.foldAmt = damp(this.foldAmt || 0, this.foldGoal || 0, 2.6, dt); bend.value.x = calm ? 0 : Math.sin(t * .11) * .0011 * (1 - Math.min(1, Math.abs(this.foldAmt))) + (this.foldX || 0) * this.foldAmt; bend.value.y = .0016 - this.foldAmt * .0105;
     for (const c of this.chunks || []) { c.position.z += dz; if (c.position.z > CHUNK + 14) c.position.z -= CHUNK * 4; }
     U.uScroll.value = (U.uScroll.value + dz) % (CHUNK * 64);
-    for (const m of this.movers) { const D = m.userData, l = D.l, f = l.fly; m.position.z += dz * D.v; if (f) { m.position.x += f[0] * dt; m.position.y += f[1] * dt; if (f[2]) m.position.z += f[2] * dt; if (m.position.x > 34) m.position.set(-34, D.home[1], D.home[2]); } if (m.position.z > 12) { m.position.z -= l.k === 'bahn' ? 190 : 118; if (f) m.position.x = D.home[0]; } if (l.bob) m.position.y = D.home[1] + Math.sin(t * .7 + D.i * 2) * l.bob; D.hop = Math.max(0, D.hop - dt * .8); const h = D.hop; D.o.position.y = Math.abs(Math.sin(h * 9.4)) * h * 1.5; D.o.rotation.y = h * h * 6.28; D.o.scale.setScalar(1 + Math.sin(h * 3.14) * .22); D.o.userData.tick?.(t + D.i, dt); }
+    for (const m of this.movers) { const D = m.userData, l = D.l, f = l.fly; m.position.z += dz * D.v; if (f) { const d = dt * slow; m.position.x += f[0] * d; m.position.y += f[1] * d; if (f[2]) m.position.z += f[2] * d; if (m.position.x > 34) m.position.set(-34, D.home[1], D.home[2]); } if (m.position.z > 12) { m.position.z -= l.k === 'bahn' ? 190 : 118; if (f) m.position.x = D.home[0]; } if (l.bob) m.position.y = D.home[1] + Math.sin(t * .7 + D.i * 2) * l.bob; D.hop = Math.max(0, D.hop - dt * .8); const h = D.hop; D.o.position.y = Math.abs(Math.sin(h * 9.4)) * h * 1.5; D.o.rotation.y = h * h * 6.28; D.o.scale.setScalar(1 + Math.sin(h * 3.14) * .22); D.o.userData.tick?.(t + D.i, dt * slow); }
     this.show?.(dt, t);
     for (const o of this.air) { const D = o.userData; if (D.sway !== undefined) { o.material.opacity = D.o0 * (.7 + .5 * Math.sin(t * .4 + D.sway * 1.9)); o.position.x = D.p0.x + Math.sin(t * .13 + D.sway) * 3; } if (D.rise !== undefined) { const k = (t * .05 + D.rise / 12) % 1; o.position.set(D.p0.x * 0 + k * 26 + Math.sin(D.rise * 1.7) * 3, 30 + k * 54, 2); o.scale.setScalar(12 + k * 40); o.scale.y *= .8; o.material.opacity = D.o0 * Math.min(1, k * 6) * (1 - k); } if (D.drift) { o.rotation.z = t * D.drift; o.position.y = D.p0.y + Math.sin(t * .3) * 2; } if (D.pulse) o.material.opacity = .6 + .3 * Math.sin(t * 2.3) * Math.sin(t * 1.1) + (this.show ? .4 : 0); }
-    if (this.dots) { const a = this.dots.geometry.attributes.position, d = this.world.dots; for (let i = 0; i < a.count; i++) { let z = a.getZ(i) + dz, y = a.getY(i) + d.vy * dt; if (z > 3.4) z -= 60; if (y > 16) y -= 26; if (y < -10) y += 26; a.setXYZ(i, a.getX(i) + Math.sin(t + i) * dt * .15, y, z); } a.needsUpdate = true; }
+    if (this.dots) { this.dots.material.opacity = (this.world.dots.op ?? .85) * (1 - F * .75); const a = this.dots.geometry.attributes.position, d = this.world.dots; for (let i = 0; i < a.count; i++) { let z = a.getZ(i) + dz, y = a.getY(i) + d.vy * dt * slow; if (z > 3.4) z -= 60; if (y > 16) y -= 26; if (y < -10) y += 26; a.setXYZ(i, a.getX(i) + Math.sin(t + i) * dt * .15, y, z); } a.needsUpdate = true; }
     for (const f of [...this.ticks]) f(dt, t);
     const P = this.plane.obj;
     if (this.auto) {
@@ -110,7 +112,7 @@ export class Engine {
     this.sp.forEach((s, i) => { if (s.l <= 0) return; any = 1; s.l -= dt; s.v.y -= 5 * dt; s.v.multiplyScalar(1 - 1.2 * dt); s.p.addScaledVector(s.v, dt); s.r.x += dt * 6; s.r.y += dt * 4; M.compose(s.p, Q.setFromEuler(E.set(s.r.x, s.r.y, s.r.z)), S.setScalar(Math.max(0, Math.min(1.3, s.l * 1.5)))); this.scraps.setMatrixAt(i, M); }); if (any) this.scraps.instanceMatrix.needsUpdate = true;
     if (this.sparksOn) { const a = this.sparks.geometry.attributes.position, c = this.sparks.geometry.attributes.color; let on = 0; this.kp.forEach((k, i) => { if (k.l <= 0) return; on = 1; k.l -= dt; if (k.l <= 0) { a.setXYZ(i, 0, -999, 0); return; } k.v.y -= k.g * dt; k.v.multiplyScalar(1 - .9 * dt); a.setXYZ(i, a.getX(i) + k.v.x * dt, a.getY(i) + k.v.y * dt, a.getZ(i) + k.v.z * dt); const f = Math.min(1, k.l / k.m * 1.6); c.setXYZ(i, k.c.r * f, k.c.g * f, k.c.b * f); }); a.needsUpdate = c.needsUpdate = true; this.sparksOn = on; }
     this.kick = Math.max(0, this.kick - dt * 1.3); const kk = this.kick * this.kick; this.speed += kk * 34 * dt; const zap = this.post.mix.uniforms.zap; zap.value = kk * 1.4; const fv = this.fov + kk * 11; if (Math.abs(fv - this.cam.fov) > .01) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); }
-    this.camP.lerp(this.camGoal.p, 1 - Math.exp(-3 * dt)); this.camL.lerp(this.camGoal.l, 1 - Math.exp(-3 * dt)); if (!calm) this.lk.lerp(this.look, 1 - Math.exp(-2.5 * dt)); this.cam.position.set(this.camP.x + this.lk.x * .7, this.camP.y - this.lk.y * .35, this.camP.z);
+    this.camP.lerp(this.camGoal.p, 1 - Math.exp(-3 * dt)); this.camL.lerp(this.camGoal.l, 1 - Math.exp(-3 * dt)); if (!calm) this.lk.lerp(this.look, 1 - Math.exp(-2.5 * dt)); this.cam.position.set(this.camP.x + this.lk.x * .7 * slow, this.camP.y - this.lk.y * .35 * slow, this.camP.z);
     this.shake = Math.max(0, this.shake - dt * 1.6); this.cam.lookAt(this.camL); if (!calm) this.cam.rotation.z += Math.sin(t * 40) * .02 * this.shake - (this.auto ? this.roll * .035 : 0);
     U.uPush.value.copy(P.position); this.sky.position.copy(this.cam.position); this.far.position.set(this.cam.position.x * .9, 0, 0);
   }

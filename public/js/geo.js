@@ -1,15 +1,18 @@
 // Bausteine: gebogene Welt, Licht, Wind, Wasser, weiche und kantige Geometrie.
 import * as THREE from '../lib/three.module.min.js';
 const v = x => ({ value: x });
-export const U = { uBend: v(new THREE.Vector2(0, .0016)), uTime: v(0), uScroll: v(0), uSunD: v(new THREE.Vector3(0, .3, -1)), uSunC: v(new THREE.Color('#fff')), uHaze: v(.6), uCaus: v(0), uShade: v(.3), uRim: v(.35), uPush: v(new THREE.Vector3(0, -99, 0)) };
+export const U = { uBend: v(new THREE.Vector2(0, .0016)), uTime: v(0), uScroll: v(0), uSunD: v(new THREE.Vector3(0, .3, -1)), uSunC: v(new THREE.Color('#fff')), uHaze: v(.6), uCaus: v(0), uShade: v(.3), uRim: v(.35), uPush: v(new THREE.Vector3(0, -99, 0)), uFocus: v(0), uQuiet: v(new THREE.Color('#345')) };
 export const bend = U.uBend, time = U.uTime;
 export const NOISE = `
 float hh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
 float fb(vec2 p){ return vn(p)*.55 + vn(p*2.13+7.1)*.3 + vn(p*4.4+3.7)*.15; }`;
+// Ruhe beim Denken: Solange eine Frage offen ist (uFocus 1), verliert der Hintergrund Kontrast und Farbe. Spielobjekte haben fog: false und bleiben klar.
+export const quiet = (c, far = '1.') => `{ float qk = uFocus * ${far}; vec3 qc = ${c}; qc = mix(qc, vec3(dot(qc, vec3(.25,.6,.15))), qk*.4); ${c} = mix(min(qc, mix(vec3(9.), vec3(1.), qk)), uQuiet, qk*.55); }`;
 const FOG = `#ifdef USE_FOG
   vec3 vd = vW - cameraPosition; float fd = length(vd), ff = 1. - exp(-fogDensity*fogDensity*fd*fd), sg = pow(max(dot(vd/fd, uSunD), 0.), 5.);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uSunC, sg*uHaze), ff);
+  ${quiet('gl_FragColor.rgb', 'smoothstep(5., 20., fd)')}
 #endif`;
 const DECL = 'uniform vec2 uBend; uniform float uTime, uScroll; uniform vec3 uPush; varying vec3 vW;\n';
 const PROJ = `#include <project_vertex>
@@ -24,7 +27,8 @@ export function mat(opt = {}) {
   const { wind, swim, flap, pulse, detail = 0, basic, noBend, glow, flatShading = true, ...o } = opt;
   const m = basic || glow ? new THREE.MeshBasicMaterial(o) : new THREE.MeshLambertMaterial({ flatShading, ...o });
   if (glow) m.color.multiplyScalar(glow);
-  if (!noBend) m.onBeforeCompile = s => {
+  if (noBend) m.onBeforeCompile = s => { s.uniforms.uFocus = U.uFocus; s.uniforms.uQuiet = U.uQuiet; s.fragmentShader = 'uniform float uFocus; uniform vec3 uQuiet;\n' + s.fragmentShader.replace('#include <fog_fragment>', quiet('gl_FragColor.rgb')); };
+  else m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     let vs = DECL + s.vertexShader.replace('#include <project_vertex>', PROJ), add = '';
     if (wind) add += `
@@ -39,7 +43,7 @@ export function mat(opt = {}) {
     if (pulse) add += `\n float pl = sin(uTime*2.4 + position.y*1.6); transformed.xz *= 1. + pl*.13*smoothstep(.6,-1.,position.y); transformed.x += sin(uTime*1.7+position.y*1.8)*.14*smoothstep(0.,-3.,position.y)*2.;`;
     if (add) vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>' + add);
     s.vertexShader = vs;
-    let fs = 'uniform float uTime, uScroll, uHaze, uCaus, uShade, uRim; uniform vec3 uSunD, uSunC; varying vec3 vW;\n' + NOISE + '\n' + s.fragmentShader.replace('#include <fog_fragment>', FOG);
+    let fs = 'uniform float uTime, uScroll, uHaze, uCaus, uShade, uRim, uFocus; uniform vec3 uSunD, uSunC, uQuiet; varying vec3 vW;\n' + NOISE + '\n' + s.fragmentShader.replace('#include <fog_fragment>', FOG);
     if (detail) fs = fs.replace('#include <color_fragment>', `#include <color_fragment>\n vec2 dq = vec2(vW.x + vW.y*.7, vW.z - uScroll + vW.y*.3); float dn = fb(dq*.5)*.6 + vn(dq*2.7)*.4; diffuseColor.rgb *= 1. + (dn-.5)*${(detail * 1.5).toFixed(2)};`);
     if (!basic && !glow) fs = fs.replace('#include <opaque_fragment>', `
       vec3 vvn = normalize(vViewPosition); float fr = pow(1. - clamp(abs(dot(normal, vvn)), 0., 1.), 2.6); outgoingLight += uSunC * fr * uRim * (.4 + diffuseColor.rgb);
@@ -55,7 +59,7 @@ export function waterMat({ deep, shallow, sky, glint = '#fff', speed = 1, kind =
   const c = x => v(new THREE.Color(x));
   return new THREE.ShaderMaterial({ fog: true, transparent: false, uniforms: { ...U, uD: c(deep), uS: c(shallow), uK: c(sky), uG: c(glint), uV: v(speed), fogColor: v(new THREE.Color()), fogDensity: v(0) },
     vertexShader: DECL + 'void main(){ vec3 transformed = position; vW = (modelMatrix*vec4(position,1.)).xyz; vec4 mvPosition = modelViewMatrix*vec4(position,1.); float bz = min(0., mvPosition.z+6.); mvPosition.x += bz*bz*uBend.x; mvPosition.y -= bz*bz*uBend.y; gl_Position = projectionMatrix*mvPosition; }',
-    fragmentShader: `uniform float uTime, uScroll, uHaze, uV, fogDensity; uniform vec3 uSunD, uSunC, uD, uS, uK, uG, fogColor; varying vec3 vW;\n${NOISE}
+    fragmentShader: `uniform float uTime, uScroll, uHaze, uV, fogDensity, uFocus; uniform vec3 uQuiet, uSunD, uSunC, uD, uS, uK, uG, fogColor; varying vec3 vW;\n${NOISE}
     void main(){ vec2 p = vec2(vW.x, vW.z - uScroll); float t = uTime*uV; vec3 V = normalize(cameraPosition - vW);
       ${kind === 1 ? `// nasse Strasse: Lichter ziehen sich als Streifen in die Tiefe
       float wob = vn(p*vec2(1.6,.8))*1.4; float cx = floor((p.x + wob*.5)*.9), cz = floor(p.y*.09); float r1 = hh(vec2(cx, cz)), r2 = hh(vec2(cx+9., cz+3.)); vec3 neon = r2 < .35 ? vec3(1.,.42,.12) : r2 < .6 ? vec3(1.,.12,.3) : r2 < .8 ? vec3(.1,.9,.75) : vec3(1.,.8,.3);
@@ -63,7 +67,7 @@ export function waterMat({ deep, shallow, sky, glint = '#fff', speed = 1, kind =
       if (abs(vW.x) < .12 && fract(p.y*.16) < .5) col += vec3(.7,.6,.4)*.5;` : `
       float dst = length(cameraPosition-vW), sm = 1./(1.+dst*.035); float a = vn(p*vec2(.45,.9)+vec2(t*.3,t*.8)), b = vn(p*vec2(.9,2.1)-vec2(t*.5,-t*.6)), d = vn(p*vec2(2.1,5.2)+vec2(-t*.6,t*1.4)); vec3 N = normalize(vec3(((a-.5)*.5+(d-.5)*.35)*sm, 1.1, ((b-.5)*.7+(d-.5)*.4)*sm)); float fr = pow(1.-max(dot(N,V),0.),3.);
       vec3 col = mix(uD, uS, smoothstep(.3,.8,a*.6+b*.4)); col = mix(col, uK, clamp(fr*.95+.06,0.,.72)); vec3 H = normalize(V+uSunD); col += uG * pow(max(dot(N,H),0.),90.)*3.5; col += uG * smoothstep(.76,.83,d*.6+b*.4)*.6*sm;`}
-      vec3 vd = vW-cameraPosition; float fd = length(vd), ff = 1.-exp(-fogDensity*fogDensity*fd*fd); gl_FragColor = vec4(mix(col, mix(fogColor,uSunC,pow(max(dot(vd/fd,uSunD),0.),5.)*uHaze), ff), 1.); }` });
+      vec3 vd = vW-cameraPosition; float fd = length(vd), ff = 1.-exp(-fogDensity*fogDensity*fd*fd); gl_FragColor = vec4(mix(col, mix(fogColor,uSunC,pow(max(dot(vd/fd,uSunD),0.),5.)*uHaze), ff), 1.); ${quiet('gl_FragColor.rgb', 'smoothstep(5., 20., fd)')} }` });
 }
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // Rauschen, das sich nach LEN in z wiederholt: Abschnitte passen nahtlos aneinander
