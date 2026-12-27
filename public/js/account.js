@@ -5,6 +5,7 @@ import * as store from './store.js';
 let sb = null, ki = false, user = null, kids = [];
 let changed = () => {}; export const onChange = f => changed = f; // wird gerufen, wenn sich der Spielstand von aussen geändert hat
 export const on = () => !!sb;
+export const signedIn = () => !!user;
 export const canRead = () => !!user && ki;
 export const token = async () => (await sb.auth.getSession()).data.session?.access_token || '';
 export const fresh = /[#&]access_token=/.test(location.hash); // gerade über den Link aus der Mail gekommen
@@ -49,7 +50,7 @@ async function add(name) {
 }
 
 // ---- Ansicht für die Eltern
-export function view({ back, play }) {
+export function view({ back, play, photo }) { // photo: der Foto-Knopf hat hierher geführt
   const box = el('div', 'sheet'), note = t => el('p', 'note', t), err = el('p', 'err'); err.setAttribute('role', 'alert');
   const button = (t, f, cls = 'btn') => { const b = el('button', cls, t); b.type = 'button'; b.onclick = async () => { b.disabled = true; err.textContent = ''; try { await f(b); } catch (e) { console.warn(e?.message || e); err.textContent = say(e); } b.disabled = false; }; return b; };
   const say = e => /not authorized/i.test(e?.message) ? 'An diese Adresse darf die App noch keine Mails schicken.' : e?.status === 429 || /rate limit/i.test(e?.message) ? 'Es wurden gerade zu viele Mails verschickt. Versuch es in einer Stunde nochmals.' : 'Das hat nicht geklappt. Prüf die Verbindung und versuch es nochmals.';
@@ -60,7 +61,7 @@ export function view({ back, play }) {
 
   const login = () => {
     const mail = field('email', 'E-Mail der Eltern', 120); mail.autocomplete = 'email';
-    box.replaceChildren(el('h2', '', 'Für Eltern'), el('p', '', 'Mit einem Konto liest SnapPlay eigene Aufgabenblätter, und der Spielstand ist auf jedem Gerät da.'),
+    box.replaceChildren(el('h2', '', 'Für Eltern'), el('p', '', photo ? 'Zum Fotografieren braucht es einmal ein Eltern-Konto. Danach macht SnapPlay aus euren Aufgabenblättern Spiele.' : 'Mit einem Konto liest SnapPlay eigene Aufgabenblätter, und der Spielstand ist auf jedem Gerät da.'),
       form(mail, 'Link schicken', async email => { const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; box.replaceChildren(el('h2', '', 'Schau in deine Mails'), el('p', '', `Wir haben einen Link an ${email} geschickt. Öffne ihn auf dem Gerät, auf dem gespielt wird.`), button('Zurück', back, 'btn alt')); }),
       err, note('Gespeichert werden deine E-Mail-Adresse, ein Spitzname je Kind und der Spielstand. Fotos liest eine KI (Claude von Anthropic), SnapPlay speichert sie nicht. Fotografiere möglichst keine Namen mit. Eine KI kann sich irren.'), button('Zurück', back, 'btn alt'));
   };
