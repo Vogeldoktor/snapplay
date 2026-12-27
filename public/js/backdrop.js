@@ -34,7 +34,7 @@ const FRONT = HEAD + `uniform sampler2D near; uniform float uReady, uWind; void 
 const LIFE_V = `attribute vec4 aI; varying vec2 u; varying float vK; varying float vHaz; uniform vec2 uExt, uPan; uniform vec4 uPos; uniform vec2 uSize; uniform float uT, uFold, uZoom, uTilt, uPar, uMany; uniform vec2 uBox;
 void main(){ u = uv; vK = aI.w; vec2 q = position.xy; vec2 at = uPos.xy;
   #ifdef FLAP
-    q.y *= abs(sin(uT*(5. + aI.w*2.5) + aI.w*40.))*.8 + .2; float an = aI.w*6.3 + sin(uT*.7 + aI.w*30.)*1.2; q = mat2(cos(an), sin(an), -sin(an), cos(an))*q;
+    q.y *= abs(sin(uT*(5. + aI.w*2.5) + aI.w*40.))*.62 + .38; float an = aI.w*6.3 + sin(uT*.7 + aI.w*30.)*1.2; q = mat2(cos(an), sin(an), -sin(an), cos(an))*q;
   #endif
   q *= uSize; float c = cos(uTilt), n = sin(uTilt); q = mat2(c, n, -n, c)*q;
   if (uMany > 0.) { float a = uT*(.32 + aI.w*.18) + aI.z*6.28; q *= .7 + aI.w*.6; at += uBox*vec2(aI.x + .22*sin(a) + .10*sin(uT*.9 + aI.w*20.), aI.y + .20*cos(a*1.3 + aI.w*4.)); }
