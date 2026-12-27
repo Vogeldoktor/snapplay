@@ -88,7 +88,7 @@ const S = (x, n = 160) => typeof x === 'string' || typeof x === 'number' ? Strin
 export function clean(list) {
   const out = [];
   for (const o of Array.isArray(list) ? list : []) try {
-    const b = { t: o.t, q: S(o.q, 200), why: S(o.why, 220), skill: S(o.skill, 40) || 'Übung' }; if (!b.q) continue; if (/^(fr|it|en)$/.test(o.l)) b.l = o.l;
+    const b = { t: o.t, q: S(o.q, 200), why: S(o.why, 220), skill: S(o.skill, 40) || (o.l === 'fr' ? 'Exercice' : 'Übung') }; if (!b.q) continue; if (/^(fr|it|en)$/.test(o.l)) b.l = o.l;
     const arr = (x, n) => (Array.isArray(x) ? x : []).map(v => S(v, n)).filter(Boolean);
     if (o.t === 'choice') { b.a = S(o.a, 60); b.w = uniq(arr(o.w, 60)).filter(x => x !== b.a).slice(0, 3); if (Number.isInteger(o.z) && o.z > 0 && o.z < 100) b.z = o.z; if (b.a && b.w.length) out.push(b); }
     else if (o.t === 'pairs') { const l = new Set(), r = new Set(); b.p = (o.p || []).map(p => arr(p, 40)).filter(p => p.length === 2 && !l.has(p[0]) && !r.has(p[1]) && l.add(p[0]) && r.add(p[1])).slice(0, 5); if (b.p.length > 2) out.push(b); }
