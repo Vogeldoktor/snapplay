@@ -1,5 +1,6 @@
 // Klang ohne Dateien: Geräusche, Rufe der Wesen und Vorlesen. Die Musik steht in music.js.
 import { band, lageFor } from './music.js';
+import { vorlesen } from './voice.js';
 let ac, out, B, world = 'tiefsee', lage = 'entdecken', art = 'an', timer; export let muted = false; export { lageFor };
 export function start() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = ac.createGain(); out.gain.value = muted ? 0 : .5; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination); B = band(ac, out); B.art(art, 0); B.welt(world, ac.currentTime); B.stimmung(lage, ac.currentTime); } if (ac.state === 'suspended') ac.resume().catch(() => {}); if (!timer) timer = setInterval(() => { if (ac.state === 'running' && !muted) B.plan(ac.currentTime, ac.currentTime + .3); }, 80); }
 export function mute(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : .5, ac.currentTime, .05); }
@@ -32,14 +33,6 @@ const CALL = {
 export const call = at((t, k) => (CALL[k] || CALL.glas)(t));
 sfx.wow = at(t => { [0, 1, 2, 3].forEach((k, i) => tone(B.ton(k) / 2, t + i * .09, 2.4, .2, 'triangle')); noise(t, 1.6, .3, 200, 3000, .6); tone(55, t, 1.8, .5, 'sine', out, 38); });
 sfx.bang = at(t => { noise(t, .7, .28, 900, 160, .5); });
-// Vorlesen für alle, die noch langsam lesen
-const syn = window.speechSynthesis; let wach, spricht;
-const TON = { de: ['de-DE', 'de-CH', ' mal ', '$1 geteilt durch $2', ' minus ', ' gibt?', ' Lücke '], fr: ['fr-FR', 'fr-CH', ' fois ', '$1 divisé par $2', ' moins ', ' égale ?', ', … ,'], it: ['it-IT', 'it-CH', ' per ', '$1 diviso $2', ' meno ', ' fa?', ', … ,'], en: ['en-GB', 'en-US', ' times ', '$1 divided by $2', ' minus ', ' equals?', ', … ,'] };
-export function speak(text, lang = 'de') {
-  if (!syn || muted) return;
-  try {
-    syn.cancel(); leise(false); const T = TON[lang] || TON.de, u = new SpeechSynthesisUtterance(String(text).replace(/·/g, T[2]).replace(/(\d) ?: ?(\d)/g, T[3]).replace(/[−–](?= ?\d)/g, T[4]).replace(/=\s*(\?|…|$)/, T[5]).replace(/_+|…/g, T[6])); u.lang = T[0]; u.rate = .92;
-    const v = syn.getVoices().filter(v => v.lang.startsWith(T[0].slice(0, 2))); u.voice = v.find(v => v.lang === T[1]) || v[0] || null; if (!v.length && lang !== 'de' && syn.getVoices().length) return; spricht = u; u.onend = u.onerror = () => { if (spricht === u) leise(false); }; clearTimeout(wach); leise(true); wach = setTimeout(leise, 3000 + u.text.length * 110, false); syn.speak(u);
-  } catch { /* Gerät ohne Stimme */ }
-}
-export const hush = () => { try { syn?.cancel(); leise(false); } catch { /* egal */ } };
+// Vorlesen für alle, die noch langsam lesen (voice.js)
+export const speak = (text, lang = 'de') => { if (!muted) vorlesen(text, lang); };
+export { still as hush, bald, vonBlatt } from './voice.js';
