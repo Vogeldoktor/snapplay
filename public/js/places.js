@@ -11,7 +11,7 @@ export const PLACES = {
     schildkroete: [{ f: 'schildkroete', s: .10, x: .3, y: .02, z: .9, vx: -.014, span: 1.5, arc: .05, kind: 3, amp: .035, turn: .06, haze: .1 }],
     manta: [{ f: 'manta', s: .13, x: .6, y: .33, z: .6, vx: .019, span: 1.7, arc: -.04, kind: 3, amp: .08, turn: .05, haze: .22, call: 'wal' }] },
   orbit: {
-    astro: [{ f: 'astro', s: .135, x: .03, y: .06, z: 1, bob: .018, turn: .28 }],
+    astro: [{ f: 'astro', s: .125, x: .095, y: .005, z: 1, bob: .018, turn: .28 }],
     komet: [{ s: .10, asp: 3, x: 0, y: .31, z: .1, vx: .028, span: 2.4, arc: .06, tilt: -.16, call: 'glas' }],
     station: [{ f: 'station', s: .085, x: -.03, y: .37, z: .3, bob: .008, bs: .2, turn: .07 }],
     qualle: [{ f: 'sternqualle', s: .12, x: -.17, y: .16, z: .9, bob: .025, kind: 2, amp: .09, call: 'glas' }, { f: 'sternqualle', s: .07, x: .16, y: -.10, z: .7, bob: .02, kind: 2, amp: .09, call: 'glas' }],
