@@ -39,7 +39,7 @@ export async function POST(request) {
   const grade = Number.isInteger(b?.grade) && b.grade > 0 && b.grade < 11 ? b.grade : 4, images = Array.isArray(b?.images) ? b.images : [];
   if (images.length > 10 || images.some(i => typeof i !== 'string' || !i.startsWith('/9j/'))) return fail(400, 'image_rejected');
   let prompt;
-  if (b?.kind === 'scan') prompt = scanPrompt({ images: images.length, text: text(b.text, 1500), doc: text(b.doc, 9000), grade });
+  if (b?.kind === 'scan') prompt = scanPrompt({ images: images.length, text: text(b.text, 1500), doc: text(b.doc, 9000), grade, fixed: text(b.fixed, 2), ui: text(b.ui, 2) });
   else if (b?.kind === 'items' && b.m) prompt = itemsPrompt({ grade, m: { title: text(b.m.title, 60), subject: text(b.m.subject, 30), lang: text(b.m.lang, 30), tongue: text(b.m.tongue, 2), level: Number.isInteger(b.m.level) && b.m.level > 0 && b.m.level < 11 ? b.m.level : 0, goal: text(b.m.goal, 200), stumble: text(b.m.stumble, 1300), content: text(b.m.content, 4500) } });
   else return fail(400, 'server');
 
