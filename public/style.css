@@ -24,6 +24,7 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 .nav{margin-top:auto;display:flex;align-items:center;gap:14px;padding-bottom:12px}
 .dock{width:100%;max-width:640px;margin:0 auto;display:grid;gap:12px}
 .dock .btn.big{width:100%}
+.packs button{flex:none;width:138px;min-height:82px;text-align:left;padding:10px 12px;background:color-mix(in srgb,var(--ink) 9%,var(--paper));scroll-snap-align:start;scroll-margin-left:18px;display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:15px;line-height:1.2;clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%)}.packs small{font-weight:400;font-size:13px}.packs .due{background:var(--accent);color:var(--on)}
 .note{font-size:14px}.err{color:var(--no);font-weight:600;font-size:14px}
 /* Einstieg */
 .intro{justify-content:flex-end;align-items:center;text-align:center;cursor:pointer;color:#2b261c}.intro p{font-weight:600;font-size:clamp(22px,6vw,34px);line-height:1.2;max-width:18em;margin-bottom:9vh;text-wrap:balance;animation:up .5s both}.intro .skip{position:absolute;top:14px;right:16px;min-height:44px;padding:0 6px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
