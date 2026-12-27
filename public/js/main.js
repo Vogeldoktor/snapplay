@@ -79,16 +79,16 @@ function home(msg = '') {
   // Der Foto-Knopf ist immer da. Ohne Konto führt er zur Anmeldung, statt die Kamera zu öffnen
   const photo = async () => {
     audio.start(); if (!ai.can().text) { await ai.ready; if (!D.isConnected) return; }
-    if (ai.can().text) return file.click(); if (account.on() && !account.signedIn()) return parents(true);
+    if (ai.can().text) return stack.length ? collect() : file.click(); if (account.on() && !account.signedIn()) return parents(true);
     err.hidden = false; err.className = 'err'; err.textContent = ai.say({ code: account.on() || window.claude || navigator.onLine ? 'nicht_bereit' : 'offline' }); live(err.textContent);
   };
   const snap = btn(tx('Blatt fotografieren'), photo, 'btn big', 'cam'), d = due().length, ex = btn(tx('Übung aussuchen'), () => { audio.start(); practice(); }, 'btn big two', 'play'), more = btn(tx('Datei oder Thema'), other, 'link'), err = el('p', 'err', msg); err.hidden = !msg; more.hidden = true;
   if (d) ex.append(el('small', '', String(d))), ex.setAttribute('aria-label', tx`Übung aussuchen, ${d} Fehler zum Wiederholen`);
   D.append(err, snap, file, ex, more); const scr = show('home', top, W, D);
-  scr.ondragover = e => e.preventDefault(); scr.ondrop = e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) scan(f, ''); };
+  scr.ondragover = e => e.preventDefault(); scr.ondrop = e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) collect(f); };
   ai.ready.then(() => { if (!D.isConnected) return; const c = ai.can(); snap.hidden = c.text && !c.photo; more.hidden = !c.text; });
 }
-const picker = (id, accept) => { const f = el('input'); f.type = 'file'; f.accept = accept; f.multiple = true; f.hidden = true; f.id = id; f.onchange = () => f.files.length && scan([...f.files], ''); return f; };
+const picker = (id, accept) => { const f = el('input'); f.type = 'file'; f.accept = accept; f.multiple = true; f.hidden = true; f.id = id; f.onchange = () => f.files.length && collect([...f.files]); return f; };
 const travel = n => { if (wipe.classList.contains('on')) return; if (n === E.world) return home(); audio.start(); fold(() => { dress(n.id); home(); }); };
 // Ein Blatt mit einer Liste: Jede Zeile hat ein Wort und sagt in einem Satz, was dahinter liegt
 function list(title, ...kids) { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; E.resetCamera(); const c = el('div', 'sheet'); c.append(el('h2', '', title), ...kids.filter(Boolean)); closable(show('mid', c), () => home()); return c; }
@@ -105,12 +105,12 @@ function worlds() {
 function practice() {
   const d = due(), start = m => { audio.start(); launch(m, practice); }, part = (t, ...b) => { const s = el('div', 'part'); s.append(el('h3', '', t), lines(...b)); return s; };
   list(tx('Übung aussuchen'), d.length && lines(line(d.length === 1 ? tx('1 Fehler glatt streichen') : tx`${d.length} Fehler glatt streichen`, tx('Aus der Knüllkiste'), () => start({ title: tx('Knüllkiste'), subject: tx('Wiederholen'), items: d.slice(0, 16), box: 1 }), '', 'due')),
-    S.trips.length && part(tx('Deine Blätter'), ...S.trips.slice(0, 3).map(m => line(m.title, m.subject, () => start(m)))),
+    (S.trips.length || S.plan) && part(tx('Deine Blätter'), S.plan && line(S.plan.title, tx`Alle ${S.plan.modules.length} Themen`, () => { audio.start(); route(S.plan); }), ...S.trips.slice(0, 3).map(m => line(m.title, m.subject, () => start(m)))),
     part(tx('Fertige Übungen'), ...packsFor(S.grade).sort((a, b) => b.g[0] - a.g[0]).map(p => line(p.name, tx(p.s), () => start(fromPack(p))))));
 }
 function other() {
   const docs = picker('docs', ACCEPT), row = el('form', 'row'), inp = el('input', 'txt'), lab = el('label', 'lab', tx('Oder sag, was du üben willst')); inp.type = 'text'; inp.id = 'topic'; inp.placeholder = tx('Zum Beispiel: Uhrzeit'); inp.maxLength = 400; inp.value = draft; inp.oninput = () => draft = inp.value; inp.enterKeyHint = 'go';
-  const send = btn(tx('Spiele dazu falten'), null); send.type = 'submit'; row.append(lab, send); lab.append(inp); row.onsubmit = e => { e.preventDefault(); if (inp.value.trim()) scan([], inp.value.trim()); else inp.focus(); };
+  const send = btn(tx('Spiele dazu falten'), null); send.type = 'submit'; row.append(lab, send); lab.append(inp); row.onsubmit = e => { e.preventDefault(); if (inp.value.trim()) scan(inp.value.trim()); else inp.focus(); };
   list(tx('Datei oder Thema'), btn(tx('PDF oder Datei öffnen'), () => { audio.start(); docs.click(); }, 'btn big', 'doc'), docs, row);
 }
 function parents(photo) { bump(); clearExtra(); audio.hush(); E.wantSpeed = 5; E.resetCamera(); closable(show('mid', account.view({ photo, back: () => home(), play: () => home() })), () => home()); }
@@ -126,7 +126,7 @@ function settings() {
   const seg = (o, cur, f) => { const s = el('div', 'seg'); o.forEach(([v, t]) => { const b = el('button', v === cur ? 'on' : '', t); b.onclick = () => { f(v); save(); [...s.children].forEach(x => x.classList.toggle('on', x === b)); sfx.tap(); }; s.append(b); }); return s; }, lab = (t, x) => { const l = el('div', 'lab', t); l.append(x); return l; };
   const c = el('div', 'sheet'), g = el('div'), tongue = el('div'); g.style.cssText = tongue.style.cssText = 'display:grid;gap:6px'; g.append(grades(save), gradeHelp());
   // Die Wahl gilt sofort: das Blatt wird in der neuen Sprache neu gezeichnet, die Liste bleibt an ihrer Stelle
-  const pick = seg([['', tx('Wie das Blatt')], ['de', 'Deutsch'], ['fr', 'Français']], fixed(), v => { S.lang = v; save(); setLang(ui()); const y = c.scrollTop; settings(); $('.sheet').scrollTop = y; }); pick.classList.add('tongue'); tongue.append(pick, el('p', 'note', tx({ '': 'Die Anweisungen folgen der Sprache des Blatts.', de: 'Menüs und Anweisungen sind immer auf Deutsch. Schon gelesene Blätter bleiben, wie sie sind.', fr: 'Menüs und Anweisungen sind immer auf Französisch. Schon gelesene Blätter bleiben, wie sie sind.' }[fixed()])));
+  const pick = seg([['', tx('Wie das Blatt')], ['de', 'Deutsch'], ['fr', 'Français']], fixed(), v => { S.lang = v; save(); setLang(ui()); const y = c.scrollTop; settings(); $('.sheet').scrollTop = y; }); pick.classList.add('tongue'); tongue.append(pick, el('p', 'note', tx({ '': tx('Die Anweisungen folgen der Sprache des Blatts.'), de: tx('Menüs und Anweisungen sind immer auf Deutsch. Schon gelesene Blätter bleiben, wie sie sind.'), fr: tx('Menüs und Anweisungen sind immer auf Französisch. Schon gelesene Blätter bleiben, wie sie sind.') }[fixed()])));
   const code = el('input'); code.id = 'code'; code.type = 'text'; code.placeholder = 'SNAP-…'; code.setAttribute('aria-label', tx('Flugcode')); code.style.cssText = 'flex:1;height:48px;padding:0 12px;border:2px solid;background:#fff;color:#111;font-size:16px;user-select:text;-webkit-user-select:text'; const er = el('p', 'err'), rw = el('div', 'acts'); rw.append(code, btn(tx('Laden'), async () => { try { const m = await unpack(code.value), items = clean(m.items); if (items.length < 3) throw 0; launch({ title: String(m.title || tx('Flugcode')).slice(0, 60), subject: String(m.subject || '').slice(0, 30), items }); } catch { er.textContent = tx('Dieser Code ist unvollständig. Kopier ihn nochmals ganz.'); } }, 'btn alt'));
   const share = document.createElement('claude-share'); c.append(el('h2', '', tx('Einstellungen')), lab(tx('Klasse'), g), lab(tx('Sprache'), tongue), lab(tx('Tempo'), seg([[false, tx('Normal')], [true, tx('Mehr Zeit')]], S.slow, v => S.slow = v)), lab(tx('Vorlesen'), seg([[true, tx('An')], [false, tx('Aus')]], voice(), v => { S.voice = v; if (!v) audio.hush(); })), lab(tx('Flugcode von jemandem'), rw), er, share, btn(tx('Fertig'), () => home())); closable(show('mid', c), () => home());
 }
@@ -148,23 +148,68 @@ function freeFlight(text, stop) {
   const f = dt => { rings.forEach(m => { m.position.z += E.speed * dt; m.rotation.z += dt; if (m.position.z > 0 && !m.userData.d) { m.userData.d = 1; if (Math.hypot(m.position.x - E.pos.x, m.position.y - E.pos.y) < .85) { E.burst(m.position, 24, 4); sfx.pick(got++); m.visible = false; n.textContent = tx`${got} ${got === 1 ? tx('Ring') : tx('Ringe')} erwischt`; } } if (m.position.z > 8) { m.position.set((Math.random() - .5) * 2 * R(), .6 + Math.random() * 2.6, -56); m.userData.d = 0; m.visible = true; } }); if (my !== epoch) { E.ticks.delete(f); rings.forEach(m => E.drop(m)); } }; E.ticks.add(f);
   pad.onpointermove = e => { E.target.set((e.clientX / innerWidth * 2 - 1) * R(), 3.6 - e.clientY / innerHeight * 4, 0); }; return { say: t => { h.textContent = t; live(t); }, s };
 }
-async function scan(files, text) {
-  audio.start(); await ai.ready; const can = ai.can(); if (!can.text) return oops({ code: 'not_granted' }); ctl?.abort(); ctl = new AbortController(); const sig = ctl.signal, stop = () => { ctl.abort(); home(); }; const ui = freeFlight(files.length ? tx('Dein Blatt wird entknittert …') : tx('Ich falte dir etwas dazu …'), stop);
+// ---- Blätter sammeln: Fotos und Dateien kommen auf einen Stapel, erst der Knopf darunter macht Spiele daraus.
+// Der Stapel bleibt nur im Arbeitsspeicher und so lange, bis das Lesen geklappt hat. Nach einer Panne muss niemand neu fotografieren.
+const MOST = 10; let stack = [], drawStack = () => {}, queue = Promise.resolve();
+const many = n => n === 1 ? tx('1 Blatt') : tx`${n} Blättern`;
+async function collect(files = [], msg = '') {
+  audio.start(); await ai.ready; const can = ai.can(); if (!can.text) return oops({ code: 'not_granted' });
+  const most = can.photo ? Math.min(MOST, can.max) : 0, used = () => stack.reduce((n, s) => n + s.pages.length, 0), full = () => stack.length >= MOST || (most > 0 && used() >= most);
+  const pile = el('div', 'pile'), err = el('p', 'err'), cam = picker('photo', 'image/*,.heic,.heif'), docs = picker('docs', ACCEPT), tell = t => { err.textContent = t; err.hidden = !t; if (t) live(t); };
+  const more = btn(tx('Noch ein Blatt'), () => { audio.start(); cam.click(); }, 'btn alt', 'cam'), file = btn(tx('Datei'), () => { audio.start(); docs.click(); }, 'btn alt', 'doc'), go = btn('', () => scan('', stack), 'btn big'), acts = el('div', 'acts'); acts.append(more, file); more.hidden = !can.photo;
+  list(tx('Deine Blätter'), pile, err, cam, docs, acts, go); tell(msg);
+  drawStack = () => {
+    if (!pile.isConnected) return; const at = pile.scrollTop;
+    pile.replaceChildren(...stack.map((s, i) => { const t = el('div', 'leaf' + (s.busy ? ' busy' : '')), x = ib('x', tx`Blatt ${i + 1} entfernen`, () => { stack = stack.filter(y => y !== s); sfx.tap(); tell(''); drawStack(); }); if (s.thumb) t.append(s.thumb); else t.insertAdjacentHTML('beforeend', svg('doc')); t.append(el('b', '', String(i + 1)), s.pages.length > 1 ? el('small', '', tx`${s.pages.length} Seiten`) : '', x); return t; })); pile.scrollTop = at;
+    const busy = stack.some(s => s.busy); go.disabled = busy || !stack.length; go.textContent = busy ? tx('Einen Moment …') : stack.length ? tx`Spiele aus ${many(stack.length)}` : tx('Noch kein Blatt da'); more.disabled = file.disabled = busy || full();
+  };
+  const fresh = files.slice(0, Math.max(0, MOST - stack.length)).map(f => ({ f, busy: true, pages: [], text: '' })), limit = tx`Mehr als ${MOST} Seiten gehen nicht auf einmal.`; stack.push(...fresh); drawStack(); if (fresh.length < files.length) tell(limit);
+  // Nacheinander öffnen, damit grosse Fotos den Speicher nicht sprengen
+  for (const s of fresh) await (queue = queue.then(async () => {
+    if (!stack.includes(s)) return; const room = most - used(), drop = t => { stack = stack.filter(y => y !== s); tell(t); };
+    try {
+      if (most && room < 1) drop(limit);
+      else {
+        const d = await open(s.f, room); s.pages = d.pages.slice(0, room); s.text = d.text || '';
+        if (!s.pages.length && s.text.length < 15) drop(ai.say({ code: can.photo ? 'leer' : d.pages.length ? 'images_unavailable' : 'scan' })); else if (d.total > s.pages.length && s.pages.length) tell(tx`Diese Datei ist lang. Ich nehme die ersten ${s.pages.length} Seiten.`);
+        if (s.pages[0]) { const c = s.pages[0].canvas, k = 240 / Math.max(c.width, c.height), t = s.thumb = el('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); }
+      }
+    } catch (e) { drop(ai.say(e?.message === 'bild' ? { code: 'image_rejected' } : e)); }
+    s.busy = false; delete s.f; drawStack();
+  }));
+  if (fresh.length && pile.isConnected) { pile.scrollTop = pile.scrollHeight; if (stack.length) live(stack.length === 1 ? tx('1 Blatt bereit') : tx`${stack.length} Blätter bereit`); }
+}
+async function scan(text, sheets = []) {
+  audio.start(); await ai.ready; const can = ai.can(), back = msg => sheets.length ? collect([], msg) : home(msg); if (!can.text) return oops({ code: 'not_granted' }); ctl?.abort(); ctl = new AbortController(); const sig = ctl.signal, stop = () => { ctl.abort(); back(); }, n = sheets.length; const ui = freeFlight(n > 1 ? tx('Deine Blätter werden entknittert …') : n ? tx('Dein Blatt wird entknittert …') : tx('Ich falte dir etwas dazu …'), stop);
   try {
-    let im = [], doc = '', total = 0; const room = can.photo ? can.max : 0; for (const f of files) { const d = await open(f, Math.max(0, room - im.length)); if (sig.aborted) return; im.push(...d.pages.slice(0, room - im.length)); total += Math.max(d.total || d.pages.length, d.pages.length); if (d.text) doc += (files.length > 1 ? `--- ${f.name}\n` : '') + d.text + '\n\n'; }
-    doc = doc.trim(); if (files.length && !im.length && doc.length < 15) throw { code: can.photo ? 'leer' : 'scan' }; if (im[0]) E.plane.setSheet(photoSheet(im[0].canvas)); else if (doc) E.plane.setSheet(worksheet(tx('Dein Blatt'), doc.split('\n').filter(Boolean).slice(0, 15).map(x => x.slice(0, 46)), E.world.accent));
-    ui.say(total > im.length && im.length ? tx`Viele Seiten! Ich lese die ersten ${im.length}` : im.length > 1 ? tx`${im.length} Seiten: ich lese sie durch` : files.length ? tx('Ich lese dein Blatt') : tx`Ich überlege mir etwas zu «${text.slice(0, 40)}»`); const plan = await ai.scan(im.map(x => x.blob), text, S.grade, sig, () => ui.say(tx('Gefunden! Ich sortiere die Themen')), doc); if (sig.aborted) return; plan.photo = !!files.length;
-    if (plan.modules.length === 1) build(plan.modules[0], ui, plan.photo); else { itemsFor(plan.modules[0]).catch(() => {}); route(plan); }
-  } catch (e) { if (sig.aborted || e?.code === 'cancelled') return; oops(e?.message === 'bild' ? { code: 'image_rejected' } : e); }
+    // Der Server liest 9000 Zeichen Text. Ist es mehr, bekommt jedes Dokument gleich viel Platz, damit keines ganz wegfällt
+    const im = sheets.flatMap(s => s.pages), docs = sheets.filter(s => s.text), long = docs.reduce((k, s) => k + s.text.length + 20, 0) > 9000, doc = docs.map(s => (n > 1 ? `--- Blatt ${sheets.indexOf(s) + 1}\n` : '') + (long ? s.text.slice(0, Math.floor(9000 / docs.length) - 20) : s.text)).join('\n\n');
+    if (im[0]) E.plane.setSheet(photoSheet(im[0].canvas)); else if (doc) E.plane.setSheet(worksheet(tx('Dein Blatt'), doc.split('\n').filter(Boolean).slice(0, 15).map(x => x.slice(0, 46)), E.world.accent));
+    ui.say(n > 1 ? tx`Ich lese deine ${n} Blätter` : im.length > 1 ? tx`${im.length} Seiten: ich lese sie durch` : n ? tx('Ich lese dein Blatt') : tx`Ich überlege mir etwas zu «${text.slice(0, 40)}»`); const plan = await ai.scan(im.map(x => x.blob), text, S.grade, sig, () => ui.say(tx('Gefunden! Ich sortiere die Themen')), doc); if (sig.aborted) return; plan.photo = !!n; plan.sheets = n; plan.at = Date.now();
+    if (plan.modules.length === 1) return build(plan.modules[0], ui, plan);
+    // Die Themen bleiben gespeichert, ohne Fotos. So lassen sich später auch die übrigen spielen, ohne neu zu fotografieren
+    if (n) { S.plan = { ...plan, photo: undefined }; save(); } stack = []; route(plan, '', true);
+  } catch (e) { if (sig.aborted || e?.code === 'cancelled') return; setLang(ui()); back(ai.say(e?.message === 'bild' ? { code: 'image_rejected' } : e)); }
 }
-async function build(m, ui, photo) {
-  const sig = ctl.signal; ui ||= freeFlight('', () => { ctl.abort(); made.delete(m); home(); }); setLang(langOf({ tongue: m.tongue })); ui.say(tx`Ich falte Spiele zu «${m.title}»`);
-  try { const items = await itemsFor(m); if (sig.aborted) return; const t = { title: m.title, subject: m.subject, goal: m.goal, items, photo }; trip({ ...t, photo: undefined }); save(); launch(t); } catch (e) { if (!sig.aborted && e?.code !== 'cancelled') oops(e); }
+async function build(m, ui, plan) {
+  const back = msg => plan.modules.length > 1 ? route(plan, msg) : stack.length ? collect([], msg) : home(msg), sig = ctl.signal, multi = plan.modules.length > 1;
+  const old = multi && S.trips.find(t => t.plan === plan.at && t.title === m.title); if (old) return launch({ ...old, photo: plan.photo }, () => route(plan));
+  ui ||= freeFlight('', () => { ctl.abort(); made.delete(m); back(); }); setLang(langOf({ tongue: m.tongue })); ui.say(tx`Ich falte Spiele zu «${m.title}»`);
+  try { const items = await itemsFor(m); if (sig.aborted) return; const t = { title: m.title, subject: m.subject, goal: m.goal, items, plan: plan.at }; trip(t); save(); stack = []; launch({ ...t, photo: plan.photo }, multi ? () => route(plan) : home); } catch (e) { if (!sig.aborted && e?.code !== 'cancelled') { if (!multi) setLang(ui()); back(ai.say(e)); } }
 }
-function route(plan) {
-  const tongue = plan.modules.every(m => m.tongue === plan.modules[0].tongue) ? plan.modules[0].tongue : ''; bump(langOf({ tongue })); const c = el('div', 'sheet'), L = el('div', 'mods'); plan.modules.forEach(m => { const b = el('button'); b.append(el('b', '', m.title), el('small', '', [m.subject, m.goal].filter(Boolean).join(': '))); if (m.stumble) b.append(el('em', '', m.stumble)); b.onclick = () => build(m, null, plan.photo); L.append(b); });
-  const mix = { title: plan.title, subject: tx('Gemischt'), lang: '', tongue, level: plan.modules[0].level, goal: tx('Alles vom Blatt gemischt'), stumble: plan.modules.map(m => m.stumble).filter(Boolean).join(' '), content: plan.modules.map(m => `${m.subject}, ${m.title}: ${m.content.slice(0, 600)}`).join('\n') };
-  c.append(el('h2', '', plan.title), el('p', '', tx`${plan.modules.length} Themen gefunden. Womit fliegst du los?`), L, btn(tx('Alles gemischt'), () => build(mix, null, plan.photo)), btn(tx('Zurück'), () => { ctl.abort(); home(); }, 'btn alt')); show('mid', c);
+const mixes = new Map();
+function mixOf(plan) { // alle Themen in einem Flug. Der Server liest 4500 Zeichen Inhalt, jedes Thema bekommt gleich viel davon
+  if (mixes.has(plan.at)) return mixes.get(plan.at);
+  const M = plan.modules, n = M.length, same = k => M.every(m => m[k] === M[0][k]) ? M[0][k] : '', title = M.some(m => m.title === plan.title) ? tx('Alles gemischt') : plan.title;
+  const mix = { title, subject: tx('Gemischt'), lang: same('lang'), tongue: same('tongue'), level: M[0].level, goal: plan.sheets > 1 ? tx('Alles von deinen Blättern gemischt') : tx('Alles vom Blatt gemischt'), stumble: M.map(m => (m.stumble || '').slice(0, Math.floor(1300 / n) - 1)).filter(Boolean).join(' '), content: M.map(m => `${m.subject}, ${m.title}: ${m.content.slice(0, Math.floor(4500 / n) - 96)}`).join('\n') };
+  mixes.set(plan.at, mix); return mix;
+}
+function route(plan, msg = '', first) {
+  const tongue = plan.modules.every(m => m.tongue === plan.modules[0].tongue) ? plan.modules[0].tongue : ''; bump(langOf({ tongue })); if (!ctl || ctl.signal.aborted) ctl = new AbortController(); const c = el('div', 'sheet'), L = el('div', 'mods'), mix = mixOf(plan), err = el('p', 'err', msg), several = plan.sheets > 1; err.hidden = !msg;
+  plan.modules.forEach(m => { const b = el('button'); b.append(el('b', '', m.title), el('small', '', [m.subject, m.goal].filter(Boolean).join(': '))); if (m.stumble) b.append(el('em', '', m.stumble)); b.onclick = () => build(m, null, plan); L.append(b); });
+  // Bei mehreren Blättern steht «Alles gemischt» zuoberst, denn darum hat das Kind sie zusammen fotografiert
+  const all = btn(tx('Alles gemischt'), () => build(mix, null, plan), several ? 'btn big' : 'btn'); if (first) itemsFor(several ? mix : plan.modules[0]).catch(() => {});
+  c.append(el('h2', '', plan.title), el('p', '', several ? tx`${plan.modules.length} Themen auf ${plan.sheets} Blättern gefunden. Womit fliegst du los?` : tx`${plan.modules.length} Themen gefunden. Womit fliegst du los?`), err, ...(several ? [all, L] : [L, all]), btn(tx('Zurück'), () => { ctl.abort(); home(); }, 'btn alt')); show('mid', c);
 }
 
 // ---- Abflug

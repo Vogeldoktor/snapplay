@@ -91,6 +91,13 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 
 .btn.two{background:var(--ink);color:var(--paper)}
 
+/* Gesammelte Blätter vor dem Lesen */
+.pile{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max-content;gap:10px;max-height:44vh;overflow-y:auto;padding:2px}.leaf{position:relative;aspect-ratio:3/4;min-height:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 9%,var(--paper));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 30%,var(--paper));overflow:hidden;animation:up .3s both}.leaf canvas{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:cover}.leaf>svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8}.leaf.busy{opacity:.55}
+.leaf b,.leaf small{position:absolute;bottom:0;background:var(--ink);color:var(--paper);font-size:14px;line-height:1;padding:5px 7px}.leaf b{left:0}.leaf small{right:0;font-size:12px}.leaf .ico{position:absolute;top:0;right:0;width:44px;height:44px;background:none;clip-path:none}.leaf .ico svg{width:28px;height:28px;padding:5px;background:var(--ink);color:var(--paper);translate:8px -8px}
+.pile~.acts{flex-wrap:nowrap}.pile~.acts .btn:first-child{flex-grow:2}.mid h2{hyphens:auto;overflow-wrap:break-word}
+@media(max-width:480px){.pile{grid-template-columns:repeat(3,1fr);gap:8px}.pile~.acts .btn{padding:8px 10px}}
+@media(max-width:340px){.mid h2{font-size:22px}.pile{max-height:38vh}.leaf .ico{width:36px;height:36px}.leaf .ico svg{width:24px;height:24px;translate:6px -6px}.leaf small{font-size:10px;padding:4px}.pile~.acts .btn{padding:8px 4px;font-size:14px}.pile~.acts .btn svg{display:none}.pile~.btn.big{font-size:15px;min-height:48px;padding:8px 4px}}
+
 /* Eltern-Konto */
 .txt{flex:1 1 180px;min-width:0;height:48px;padding:0 12px;border:2px solid;background:#fff;color:#111;font-size:16px;user-select:text;-webkit-user-select:text}
 .mods button.on{outline:3px solid var(--accent);outline-offset:-3px}.sheet details>:not(summary){margin-top:8px}
@@ -116,4 +123,4 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 @media(max-width:480px){.grades{grid-template-columns:1fr 1fr;gap:6px}.grades button{flex-direction:row;justify-content:space-between;min-height:46px;padding:4px 12px}.grades button:last-child{flex-direction:column;justify-content:center;gap:0}}
 @media(max-width:340px){.scr:has(>.sheet>.grades){padding:8px}.sheet:has(>.grades){padding:12px;gap:6px}.sheet:has(>.grades)>h2{font-size:22px}.sheet:has(>.grades)>.note{font-size:12px;line-height:1.3}.grades{gap:4px}.grades button{min-height:44px;padding:4px 6px;font-size:12.5px}.lab .note{font-size:13px}}
 /* Die drei Sprachen passen auf schmalen Bildschirmen nicht nebeneinander */
-@media(max-width:340px){.seg.tongue{grid-auto-flow:row}:lang(fr) .grades button{font-size:14px}}
+@media(max-width:340px){.seg.tongue{grid-auto-flow:row}:lang(fr) .grades span{display:none}}

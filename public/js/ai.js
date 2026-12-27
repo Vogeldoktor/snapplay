@@ -42,6 +42,7 @@ export async function scan(blobs, text, grade, signal, onText, doc = '') {
   return { title: s(v.title, 60) || modules[0].title, modules };
 }
 export async function items(m, grade, signal, onText) {
+  m = { ...m, tongue: fixed() || m.tongue }; // die feste Wahl gilt auch für Themen, die vorher gelesen wurden
   const v = await ask('items', { m, grade }, [], { signal, onText, cache: false });
   const raw = Array.isArray(v) ? v : v?.items, list = clean(m.tongue && m.tongue !== 'de' && Array.isArray(raw) ? raw.map(o => ({ ...o, l: m.tongue })) : raw);
   if (list.length < 5) throw { code: 'invalid_json' };
