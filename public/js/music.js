@@ -23,7 +23,7 @@ export const LAGEN = {
 const MERKEN = new Set(['netz', 'lampe', 'bruecke', 'memory', 'turm']), WORT = /[a-zà-öø-ÿ]{3,}/gi, words = t => (String(t ?? '').match(WORT) || []).length;
 export function lageFor(kind, list) {
   if (MERKEN.has(kind)) return 'lesen'; if (kind === 'pyramide') return 'rechnen';
-  const zahl = o => { o = o.o || o; if (o.l) return false; const A = [o.a, ...(o.w || []), ...(o.r || []), ...(o.p || []).flat(), ...(o.i || []).flat().filter(x => typeof x === 'string')].filter(x => x !== undefined && !Array.isArray(x)); return A.length > 0 && A.every(a => /\d/.test(a) && words(a) < 2) && words(o.q) <= 8; };
+  const zahl = o => { o = o.o || o; const A = [o.a, ...(o.w || []), ...(o.r || []), ...(o.p || []).flat(), ...(o.i || []).flat().filter(x => typeof x === 'string')].filter(x => x !== undefined && !Array.isArray(x)); return A.length > 0 && A.every(a => /\d/.test(a) && words(a) < 2) && words(o.q) <= 8; };
   return list.length && list.every(zahl) ? 'rechnen' : 'lesen';
 }
 export function band(ac, out) {

@@ -1,5 +1,6 @@
 // Eltern-Konto: Anmelden per Link, Kinder mit Spitznamen, Abgleich des Spielstands. In Claude und ohne Datenbank bleibt alles aus.
 import { el } from './games.js';
+import { tx } from './lang.js';
 import * as store from './store.js';
 
 let sb = null, ki = false, user = null, kids = [];
@@ -53,27 +54,27 @@ async function add(name) {
 export function view({ back, play, photo }) { // photo: der Foto-Knopf hat hierher geführt
   const box = el('div', 'sheet'), note = t => el('p', 'note', t), err = el('p', 'err'); err.setAttribute('role', 'alert');
   const button = (t, f, cls = 'btn') => { const b = el('button', cls, t); b.type = 'button'; b.onclick = async () => { b.disabled = true; err.textContent = ''; try { await f(b); } catch (e) { console.warn(e?.message || e); err.textContent = say(e); } b.disabled = false; }; return b; };
-  const say = e => /not authorized/i.test(e?.message) ? 'An diese Adresse darf die App noch keine Mails schicken.' : e?.status === 429 || /rate limit/i.test(e?.message) ? 'Es wurden gerade zu viele Mails verschickt. Versuch es in einer Stunde nochmals.' : 'Das hat nicht geklappt. Prüf die Verbindung und versuch es nochmals.';
+  const say = e => /not authorized/i.test(e?.message) ? tx('An diese Adresse darf die App noch keine Mails schicken.') : e?.status === 429 || /rate limit/i.test(e?.message) ? tx('Es wurden gerade zu viele Mails verschickt. Versuch es in einer Stunde nochmals.') : tx('Das hat nicht geklappt. Prüf die Verbindung und versuch es nochmals.');
   const field = (type, label, max) => { const i = el('input', 'txt'); i.type = type; i.placeholder = label; i.setAttribute('aria-label', label); i.maxLength = max; return i; };
   const form = (input, label, f) => { const r = el('form', 'acts'), b = button(label, async () => { if (!input.value.trim()) return input.focus(); await f(input.value.trim()); }); r.append(input, b); r.onsubmit = e => { e.preventDefault(); b.click(); }; return r; };
   // Löschen geht nur mit eingetipptem Wort, damit es keinem Kind aus Versehen passiert
-  const danger = (label, text, f) => { const d = el('details'), i = field('text', 'löschen', 10); d.append(el('summary', '', label), note(`${text} Tipp zur Bestätigung das Wort «löschen» ein.`), form(i, 'Endgültig löschen', async v => { if (v.toLowerCase() !== 'löschen') return i.focus(); await f(); })); return d; };
+  const danger = (label, text, f) => { const d = el('details'), i = field('text', tx('löschen'), 10); d.append(el('summary', '', label), note(tx`${text} Tipp zur Bestätigung das Wort «löschen» ein.`), form(i, tx('Endgültig löschen'), async v => { if (v.toLowerCase() !== tx('löschen')) return i.focus(); await f(); })); return d; };
 
   const login = () => {
-    const mail = field('email', 'E-Mail der Eltern', 120); mail.autocomplete = 'email';
-    box.replaceChildren(el('h2', '', 'Für Eltern'), el('p', '', photo ? 'Zum Fotografieren braucht es einmal ein Eltern-Konto. Danach macht SnapPlay aus euren Aufgabenblättern Spiele.' : 'Mit einem Konto liest SnapPlay eigene Aufgabenblätter, und der Spielstand ist auf jedem Gerät da.'),
-      form(mail, 'Link schicken', async email => { const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; box.replaceChildren(el('h2', '', 'Schau in deine Mails'), el('p', '', `Wir haben einen Link an ${email} geschickt. Öffne ihn auf dem Gerät, auf dem gespielt wird.`), button('Zurück', back, 'btn alt')); }),
-      err, note('Gespeichert werden deine E-Mail-Adresse, ein Spitzname je Kind und der Spielstand. Fotos liest eine KI (Claude von Anthropic), SnapPlay speichert sie nicht. Fotografiere möglichst keine Namen mit. Eine KI kann sich irren.'), button('Zurück', back, 'btn alt'));
+    const mail = field('email', tx('E-Mail der Eltern'), 120); mail.autocomplete = 'email';
+    box.replaceChildren(el('h2', '', tx('Für Eltern')), el('p', '', photo ? tx('Zum Fotografieren braucht es einmal ein Eltern-Konto. Danach macht SnapPlay aus euren Aufgabenblättern Spiele.') : tx('Mit einem Konto liest SnapPlay eigene Aufgabenblätter, und der Spielstand ist auf jedem Gerät da.')),
+      form(mail, tx('Link schicken'), async email => { const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; box.replaceChildren(el('h2', '', tx('Schau in deine Mails')), el('p', '', tx`Wir haben einen Link an ${email} geschickt. Öffne ihn auf dem Gerät, auf dem gespielt wird.`), button(tx('Zurück'), back, 'btn alt')); }),
+      err, note(tx('Gespeichert werden deine E-Mail-Adresse, ein Spitzname je Kind und der Spielstand. Fotos liest eine KI (Claude von Anthropic), SnapPlay speichert sie nicht. Fotografiere möglichst keine Namen mit. Eine KI kann sich irren.')), button(tx('Zurück'), back, 'btn alt'));
   };
   const family = async () => {
-    const { data, error } = await sb.from('kids').select('id,nickname').order('created_at'); if (error) { box.replaceChildren(el('h2', '', 'Für Eltern'), err, button('Abmelden', out, 'btn alt'), button('Zurück', back, 'btn alt')); err.textContent = say(error); return; } kids = data;
-    const list = el('div', 'mods'); kids.forEach(k => { const b = button('', async () => { await pick(k); play(); }, store.kid?.id === k.id ? 'on' : ''); b.append(el('b', '', k.nickname), el('small', '', store.kid?.id === k.id ? 'spielt gerade' : 'antippen zum Spielen')); list.append(b); });
+    const { data, error } = await sb.from('kids').select('id,nickname').order('created_at'); if (error) { box.replaceChildren(el('h2', '', tx('Für Eltern')), err, button(tx('Abmelden'), out, 'btn alt'), button(tx('Zurück'), back, 'btn alt')); err.textContent = say(error); return; } kids = data;
+    const list = el('div', 'mods'); kids.forEach(k => { const b = button('', async () => { await pick(k); play(); }, store.kid?.id === k.id ? 'on' : ''); b.append(el('b', '', k.nickname), el('small', '', store.kid?.id === k.id ? tx('spielt gerade') : tx('antippen zum Spielen'))); list.append(b); });
     const cur = kids.find(k => k.id === store.kid?.id);
-    box.replaceChildren(el('h2', '', 'Wer spielt?'), kids.length ? list : el('p', '', 'Leg für jedes Kind einen Spitznamen an, bitte nicht den vollen Namen.'),
-      form(field('text', 'Spitzname', 20), 'Kind hinzufügen', async v => { await add(v); play(); }), err,
-      cur ? danger(`${cur.nickname} löschen`, 'Der Spielstand ist danach weg.', async () => { const { error } = await sb.from('kids').delete().eq('id', cur.id); if (error) throw error; leave(cur.id); changed(); await family(); }) : '',
-      danger('Konto löschen', 'Alle Kinder und Spielstände sind danach weg.', async () => { const { error } = await sb.rpc('delete_account'); if (error) throw error; await out(true); }),
-      note(`Angemeldet als ${user.email}`), button('Abmelden', () => out(), 'btn alt'), button('Zurück', back, 'btn alt'));
+    box.replaceChildren(el('h2', '', tx('Wer spielt?')), kids.length ? list : el('p', '', tx('Leg für jedes Kind einen Spitznamen an, bitte nicht den vollen Namen.')),
+      form(field('text', tx('Spitzname'), 20), tx('Kind hinzufügen'), async v => { await add(v); play(); }), err,
+      cur ? danger(tx`${cur.nickname} löschen`, tx('Der Spielstand ist danach weg.'), async () => { const { error } = await sb.from('kids').delete().eq('id', cur.id); if (error) throw error; leave(cur.id); changed(); await family(); }) : '',
+      danger(tx('Konto löschen'), tx('Alle Kinder und Spielstände sind danach weg.'), async () => { const { error } = await sb.rpc('delete_account'); if (error) throw error; await out(true); }),
+      note(tx`Angemeldet als ${user.email}`), button(tx('Abmelden'), () => out(), 'btn alt'), button(tx('Zurück'), back, 'btn alt'));
   };
   async function out(gone) {
     if (gone !== true) { clearTimeout(timer); await running; await sync(); if (Object.values(meta).some(m => m.dirty)) throw new Error('Stand noch nicht gesichert'); }
