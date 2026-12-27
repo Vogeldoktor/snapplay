@@ -1,5 +1,7 @@
 // Album: Bewohner mit echten Fakten, Logbuch der Geschichte, eigener Flieger.
 import { WORLDS } from './worlds.js';
+import { PLACES } from './places.js';
+import { picture } from './backdrop.js';
 import { FIGURES } from './figures.js';
 import { S, save } from './store.js';
 import { el } from './games.js';
@@ -20,10 +22,12 @@ export const allPages = () => WORLDS.reduce((n, w) => n + pages(w.id), 0);
 export const TRAILS = [[null, 'Weltfarbe', 0], ['#ffffff', 'Kreide', 1], [['#ff4f8a', '#ffd23f'], 'Zuckerwatte', 3], [['#38e0ff', '#b06bff'], 'Neon', 6], [['#7dff8a', '#38e0c8'], 'Nordlicht', 10], [['#ffb400', '#ff3d1f'], 'Lava', 15]];
 export const total = () => Object.values(S.flights).reduce((a, b) => a + b, 0);
 
+// Bild eines Wesens; bei Vögeln das erste Feld des Bilderbogens
+const bild = (w, k) => { const p = PLACES[w][k]?.[0], i = el('i', 'bild'); if (!p?.f) return ''; i.style.backgroundImage = `url(${picture([].concat(p.f)[0])})`; if (p.atlas) { i.style.backgroundSize = `${p.atlas[0] * 100}% ${p.atlas[1] * 100}%`; i.style.backgroundPosition = '0 0'; } return i; };
 export function album(tab, { back, figures }) {
   const box = el('div', 'sheet album'), head = el('div', 'seg'), body = el('div', 'alb'), met = WORLDS.reduce((n, w) => n + w.life.filter(l => S.met[w.id + '/' + l.k]).length, 0), all = WORLDS.reduce((n, w) => n + w.life.length, 0), n = allPages();
   const views = {
-    tiere: () => { body.append(el('p', 'note', 'Tipp auf der Startseite ein Wesen an, dann steht es hier.')); for (const w of WORLDS) { const f = S.flights[w.id] || 0; body.append(el('h3', '', w.name)); const L = el('ul', 'zoo'); for (const l of w.life) { const has = S.met[w.id + '/' + l.k], li = el('li', has ? 'has' : ''); li.style.setProperty('--c', w.accent); li.append(el('b', '', has || l.after <= f ? l.name : '? ? ?'), el('span', '', has ? l.fact : l.after <= f ? 'Wohnt schon hier. Noch nicht angetippt.' : `Zieht nach ${l.after} ${l.after === 1 ? 'Flug' : 'Flügen'} ein.`)); L.append(li); } body.append(L); } },
+    tiere: () => { body.append(el('p', 'note', 'Tipp auf der Startseite ein Wesen an, dann steht es hier.')); for (const w of WORLDS) { const f = S.flights[w.id] || 0; body.append(el('h3', '', w.name)); const L = el('ul', 'zoo'); for (const l of w.life) { const has = S.met[w.id + '/' + l.k], li = el('li', has ? 'has' : ''); li.style.setProperty('--c', w.accent); li.append(has ? bild(w.id, l.k) : '', el('b', '', has || l.after <= f ? l.name : '? ? ?'), el('span', '', has ? l.fact : l.after <= f ? 'Wohnt schon hier. Noch nicht angetippt.' : `Zieht nach ${l.after} ${l.after === 1 ? 'Flug' : 'Flügen'} ein.`)); L.append(li); } body.append(L); } },
     logbuch: () => { if (!n) body.append(el('p', '', 'Noch leer. Nach jedem Flug findest du eine Seite, die jemand vor dir geschrieben hat.')); for (const w of WORLDS) { const k = pages(w.id); if (!n) break; body.append(el('h3', '', `${w.name}, ${k} von 4`)); LOG[w.id].slice(0, k).forEach(t => body.append(el('p', 'page', t))); } if (n === 20) body.append(el('h3', '', 'Letzte Seite'), el('p', 'page', LAST)); },
     figuren: () => { body.append(el('p', '', `${S.figs.length} von ${FIGURES.length} Figuren gefaltet, ${Object.keys(S.gold).length} von ${WORLDS.length} Welten vergoldet.`), el('p', 'note', 'Gold gibt es für einen Meisterflug mit höchstens zwei Fehlern.')); const b = el('button', 'btn', 'Figuren ansehen'); b.onclick = figures; body.append(b); },
   };

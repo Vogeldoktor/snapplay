@@ -1,6 +1,7 @@
 // Vierzehn Mechaniken. Jede bekommt Aufgaben-Bausteine und den Kontext c: Bühne, Oberfläche, Rückmeldung.
 import { THREE, mat } from './geo.js';
 import { calm } from './engine.js';
+import { picture } from './backdrop.js';
 import { shuffle, toChoice, R, TRI } from './packs.js';
 import { sfx } from './audio.js';
 export const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
@@ -59,21 +60,18 @@ async function schleuder(c, list) {
   }
 }
 
-function body(e) { // Trägerobjekt je Welt
-  const w = e.world, g = new THREE.Group(), M = (geo, col, em = .35) => { const m = new THREE.Mesh(geo, mat({ color: col, emissive: col, emissiveIntensity: em, fog: false })); g.add(m); return m; }, I = d => new THREE.IcosahedronGeometry(1, d);
-  if (w.id === 'tiefsee') { M(new THREE.SphereGeometry(1, 9, 5, 0, 6.3, 0, 1.7), w.body); for (let i = 0; i < 6; i++) { const t = M(new THREE.ConeGeometry(.09, 1.7, 3), '#ff9ec0'); t.position.set(Math.cos(i) * .55, -.9, Math.sin(i) * .4); t.rotation.x = Math.PI; } }
-  else if (w.id === 'orbit') { const m = M(I(1), w.body, .2), p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .14 * Math.sin(p.getX(i) * 9 + p.getY(i) * 7); p.setXYZ(i, p.getX(i) * k * 1.1, p.getY(i) * k, p.getZ(i) * k); } m.geometry.computeVertexNormals(); }
-  else if (w.id === 'urzeit') { const m = M(I(2), w.body, .25); m.scale.set(.9, 1.15, .9); for (let i = 0; i < 6; i++) { const s = M(I(0), '#d8321c', .2); s.scale.setScalar(.2); s.position.set(Math.cos(i * 1.1) * .75, Math.sin(i * 2.3) * .8, .45); } }
-  else if (w.id === 'gipfel') { M(I(2), '#ffffff', .25); const r = M(new THREE.TorusGeometry(.95, .13, 5, 14), w.accent); r.rotation.x = 1.4; }
-  else { M(new THREE.CylinderGeometry(.75, .95, 1.5, 8), '#ff9d3f', .8); for (const y of [.8, -.8]) M(new THREE.CylinderGeometry(.6, .6, .16, 8), '#3a2418', .1).position.y = y; }
-  return g;
+// Trägerwesen je Welt: dieselben gerechneten Bilder wie in der Kulisse
+const TRAGER = { tiefsee: 'qualle', orbit: 'sternqualle', urzeit: 'ei', gipfel: 'ballon0', nacht: 'lampion' }, bilder = {};
+function bild(n, h) { // gerechnetes Bild als Fläche, h hoch
+  const t = bilder[n] ||= (() => { const t = new THREE.TextureLoader().load(picture(n)); t.colorSpace = THREE.SRGBColorSpace; t.userData.keep = 1; return t; })(), g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })), fit = () => { const i = t.image; if (i?.width) m.scale.set(h * i.width / i.height, h, 1); }; m.scale.set(h, h, 1); fit(); m.onBeforeRender = fit; g.add(m); return g;
 }
+const body = e => { const n = TRAGER[e.world.id]; return bild(n, n === 'ei' ? 2.3 : 3.2); };
 async function schwarm(c, [o]) {
   const e = c.e; e.wantSpeed = 5; e.target.set(0, -1.7, 2.4); e.camera([0, 1.5, 7.4], [0, 1.5, -6]); c.q(o.q, o);
   const A = shuffle([...o.r, ...o.w]), W = e.half(13), wide = e.aspect > .9, cols = wide ? 4 : 2, rows = Math.ceil(A.length / cols), cw = wide ? 2.7 : W * .84, gap = wide ? 3 : W * .96, rh = wide ? 2.7 : Math.min(2, 7.6 / rows);
   const left = el('div', 'tip', ''); c.ui.append(left); let open = o.r.length, clean = true; const say = () => left.textContent = `Noch ${open} zu finden`; say();
   const B = A.map((a, i) => { const g = new THREE.Group(), b = body(e), k = e.card(a, cw * .92, Math.min(.92, rh * .5)); b.scale.setScalar(rh * .46); k.position.z = rh * .62; g.add(b, k); const x = (i % cols - (cols - 1) / 2) * gap, y = 1.9 + ((rows - 1) / 2 - Math.floor(i / cols)) * rh; g.position.set(x, y - 14, -6); g.userData = { x, y, k, b, a, i }; e.fx.add(g); c.trash(g); return g; });
-  let t0 = 0; c.tick((dt, t) => { t0 += dt; B.forEach(g => { const u = g.userData, k = ease(clamp(t0 * 1.2 - u.i * .08, 0, 1)); if (u.away) { g.position.y += dt * 9; g.scale.multiplyScalar(1 - dt * 1.5); return; } g.position.set(u.x + (calm ? 0 : Math.sin(t * .8 + u.i * 1.7) * .1), u.y - 14 * (1 - k) + (calm ? 0 : Math.sin(t * 1.1 + u.i) * .13), -6); u.b.rotation.y = t * .5 + u.i; }); });
+  let t0 = 0; c.tick((dt, t) => { t0 += dt; B.forEach(g => { const u = g.userData, k = ease(clamp(t0 * 1.2 - u.i * .08, 0, 1)); if (u.away) { g.position.y += dt * 9; g.scale.multiplyScalar(1 - dt * 1.5); return; } g.position.set(u.x + (calm ? 0 : Math.sin(t * .8 + u.i * 1.7) * .1), u.y - 14 * (1 - k) + (calm ? 0 : Math.sin(t * 1.1 + u.i) * .13), -6); u.b.rotation.z = calm ? 0 : Math.sin(t * .7 + u.i) * .08; }); });
   c.hint(() => { const g = B.find(g => !g.userData.away && !o.r.includes(g.userData.a)); if (g) g.userData.away = 1; });
   const miss = await new Promise(res => { let wrong = null; const hit = g => { const u = g?.userData; if (!u || u.away || u.no) return; if (o.r.includes(u.a)) { u.away = 1; u.k.userData.draw('ok'); e.burst(g.position, 22, 4); sfx.ok(o.r.length - open); open--; say(); if (!open) res(wrong); } else { u.no = 1; clean = false; wrong ||= u.a; u.k.userData.draw('no'); sfx.no(); e.shake = .7; } };
     c.on(c.ui, 'pointerdown', ev => { const p = e.pick(ev, B.flatMap(g => g.userData.away ? [] : [g.userData.k, ...g.userData.b.children])); if (p) hit(B.find(g => g === p.object.parent || g === p.object.parent.parent)); }); c.schwarm = hit; c.bodies = B; });
@@ -97,7 +95,7 @@ async function turm(c, list) {
   const e = c.e; e.wantSpeed = 3;
   for (const o of list) {
     c.q(o.q, o); const w = Math.min(4.6, e.half(11) * 1.25), h = .92, row = el('div', 'chips'); c.ui.append(row); const g = new THREE.Group(); g.position.set(0, -1.1, -4.2); e.fx.add(g); c.trash(g);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(w * .62, w * .5, .5, 7), mat({ color: e.world.bodyDark, fog: false })); base.position.y = -.75; g.add(base); let n = 0, ok = true, wrong = null; e.target.set(e.aspect < .9 ? 1.1 : 2.6, .6, -2); e.camera([0, 1.7, 6.6], [0, 1, -5]);
+    const base = bild('sockel', w * .62); base.position.set(0, -.82 - w * .16, -.3); g.add(base); let n = 0, ok = true, wrong = null; e.target.set(e.aspect < .9 ? 1.1 : 2.6, .6, -2); e.camera([0, 1.7, 6.6], [0, 1, -5]);
     const add = async t => { const k = e.card(t, w, h * .94), box = new THREE.Mesh(new THREE.BoxGeometry(w, h * .94, .8), mat({ color: e.world.accent, fog: false })); box.position.z = -.42; const s = new THREE.Group(); s.add(box, k); g.add(s); const y = n * h - .05, tw = (R(0, 10) - 5) * .008; n++; e.target.y = .3 + n * h * .8; e.camera([0, 1.7 + n * .32, 6.6 + n * .35], [0, .6 + n * .36, -5]); await tween(c, 430, q => { s.position.y = y + (1 - q * q) * 6; s.rotation.y = (1 - q) * .8 + tw; }); sfx.pick(n); e.shake = .15; e.burst(new THREE.Vector3(0, y - 1.4, -3.6), 8, 2); };
     const chips = shuffle(o.i).map(t => { const b = el('button', 'chip', t); row.append(b); return b; });
     c.hint(() => { const b = chips.find(b => b.textContent === o.i[n]); b?.classList.add('hint'); setTimeout(() => b?.classList.remove('hint'), 900); });

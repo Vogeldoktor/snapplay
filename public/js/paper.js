@@ -76,7 +76,7 @@ export class PaperPlane {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.v.length * 3), 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.v.length * 3), 3));
-    this.mat = matFactory({ color: 0xb9b9c4, side: THREE.FrontSide, emissive: 0xffffff, emissiveIntensity: 0.2 });
+    this.mat = matFactory({ color: 0xb9b9c4, side: THREE.FrontSide, emissive: 0xffffff, emissiveIntensity: 0.34 });
     this.back = matFactory({ color: 0xb4afa6, side: THREE.BackSide, emissive: 0xffffff, emissiveIntensity: 0.12 });
     this.obj = new THREE.Group(); this.inner = new THREE.Group(); this.obj.add(this.inner);
     this.inner.add(new THREE.Mesh(g, this.mat), new THREE.Mesh(g, this.back));

@@ -1,0 +1,45 @@
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *; import lib
+def build():
+    reset(9); lib.S.view_settings.exposure = .7; SD = (.72, -.12, .5); FOG.update(col=(.07, .03, .16), sun=(.07, .03, .16), k=.0022, d=SD, hk=0)
+    camera(2.6, 6.); r = np.random.RandomState(8); sun(SD, (1, .86, .68), 6.5, .5); sun((-.7, .55, .1), (.55, .2, 1.), 2.2, 20); sun((.1, .4, -.9), (.1, .6, .9), .9, 40)
+    def W(w):
+        v = w.n('TexCoord').outputs['Generated']; q = w.n('VectorMath', _operation='ADD', i0=v, i1=w.n('VectorMath', _operation='SCALE', i0=w.noise(1.3, v, 5, .6, .4, 1), Scale=.75).outputs[0]).outputs[0]
+        a = w.noise(1.1, q, 12, .54, .3); b = w.noise(1.4, w.n('VectorMath', _operation='ADD', i0=q, i1=(4., 2, 1)).outputs[0], 12, .62, .6); d = w.noise(3.1, w.n('VectorMath', _operation='ADD', i0=q, i1=(9., 1, 5)).outputs[0], 10, .6)
+        c = w.mix(w.ramp(a, (.42, 0.), (.75, 1.)), (.0035, .003, .012), (.17, .022, .13)); c = w.mix(1., c, w.mix(w.ramp(b, (.46, 0.), (.78, 1.)), (0, 0, 0), (.015, .10, .19)), 'ADD'); c = w.mix(1., c, w.mix(w.ramp(a, (.60, 0.), (.80, 1.)), (0, 0, 0), (.42, .17, .10)), 'ADD'); c = w.mix(.85, c, w.ramp(d, (.36, .05), (.62, 1.15)), 'MULTIPLY')
+        for sc, th, st in ((230, .045, 9.), (90, .028, 26.), (420, .07, 3.)): 
+            vo = w.n('TexVoronoi', Vector=v, Scale=sc); s_ = w.ramp(vo.outputs['Distance'], (0., 1.), (th*1.6, 0.)); hue = w.n('SeparateColor', i0=vo.outputs['Color']).outputs; pick = w.math('GREATER_THAN', hue[0], .72); c = w.mix(1., c, w.mix(w.math('MULTIPLY', s_, pick), (0, 0, 0), w.mix(hue[1], (st*.6, st*.8, st*1.2), (st*1.2, st*.85, st*.55))), 'ADD')
+        return c, 1.
+    world(W)
+    # Ringplanet
+    m = M('planet', fog=0); v = m.obj(); z = m.n('SeparateXYZ', i0=v).outputs[2]; tw = m.noise(2.2, v, 8, .6, 1.2); bd = m.noise(5.5, m.n('CombineXYZ', i0=m.math('MULTIPLY', tw, .32), i2=z).outputs[0], 7, .65); c = m.ramp(bd, (.30, (.30, .10, .16)), (.43, (.75, .34, .22)), (.52, (.95, .68, .42)), (.60, (.50, .22, .36)), (.72, (.95, .82, .66))); lw = m.n('LayerWeight', Blend=.32).outputs['Facing']; sh = m.n('AddShader', i0=m.n('BsdfDiffuse', Color=c).outputs[0], i1=m.n('Emission', Color=(.35, .45, 1), Strength=m.math('MULTIPLY', m.math('POWER', lw, 2.5), .55)).outputs[0]).outputs[0]; pm = m.done(sh)
+    vv, ff = ico(7); C = Vector((46, 330, 158)); R = 58; tl = (math.radians(24), math.radians(-20), .3); obj(mesh(vv, ff), pm, 'far', C, tl, R)
+    m = M('ring', fog=0); v = m.obj(); d = m.n('VectorMath', _operation='LENGTH', i0=v).outputs[1]; nn = m.noise(9, m.n('CombineXYZ', i0=d).outputs[0], 9, .75); al = m.math('MULTIPLY', m.ramp(nn, (.36, .04), (.62, .95)), m.ramp(m.math('DIVIDE', d, 2.5), (.52, 0.), (.55, 1.), (.93, .9), (.98, 0.))); mx = m.t.nodes.new('ShaderNodeMixShader'); m.set(mx.inputs[0], al); m.set(mx.inputs[1], m.n('BsdfTransparent').outputs[0]); m.set(mx.inputs[2], m.n('BsdfDiffuse', Color=m.ramp(nn, (.4, (.55, .36, .34)), (.65, (1, .82, .62)))).outputs[0]); rm = m.done(mx.outputs[0]); a = np.linspace(0, 2*np.pi, 260); q = np.array([1.28, 2.46]); A, Q = np.meshgrid(a, q); obj(mesh(np.stack([Q*np.cos(A), Q*np.sin(A), 0*A], -1).reshape(-1, 3), gridf(260, 2)), rm, 'far', C, tl, R)
+    m = M('mond', fog=0); n = m.noise(3, None, 11, .65); vo = m.n('TexVoronoi', Vector=m.obj(), Scale=5., _feature='SMOOTH_F1').outputs[0]; mm = m.done(m.bsdf(Base__Color=m.mix(n, (.12, .17, .24), (.55, .66, .74)), Roughness=1., Normal=m.bump(m.math('ADD', n, m.ramp(vo, (.12, 0.), (.3, .5))), 1., .06))); obj(mesh(vv, ff), mm, 'far', (-62, 240, 88), (1, .3, 0), 11)
+    # Inseln
+    isl = rockmat('insel', (.09, .055, .12), (.34, .22, .34), (.03, .17, .10), .5, 2.2, .7, strat=6.); ast = rockmat('ast', (.09, .07, .12), (.33, .24, .33), None, .5, 1., 1.)
+    lm = leafmat('laub', (.45, .05, .30), (.75, .18, .30), .5); lm2 = leafmat('laub2', (.05, .30, .32), (.10, .42, .28), .5); bk = barkmat('rinde', (.06, .04, .07), (.24, .17, .22)); gm = leafmat('gras', (.04, .24, .13), (.12, .38, .16), .5); tufts = [proto(grass(34, .5, .26, i), gm) for i in range(4)]
+    trees = [tree(7, s, 34, (.2, .075), .62, r0=.26, spreadA=.95, first=.42, kids=(8, 6, 5), umbrella=.45) for s in (3, 6)]
+    cry = []
+    for i, c in enumerate([(.08, .75, 1), (1, .14, .62), (.45, .22, 1), (.12, 1, .55)]):
+        B = Buf(); q = np.random.RandomState(i)
+        for k in range(9): H = (.5+1.1*q.rand())*(1.4 if k == 0 else .8); a = q.rand()*6.28; tl_ = .15+.5*q.rand()*(k > 0); d = np.array([math.cos(a)*tl_, math.sin(a)*tl_, 1]); pa = np.array([0, .75, .751, 1])[:, None]*d*H+[math.cos(a)*.18*(k > 0), math.sin(a)*.18*(k > 0), -.05]; v, f = tube(pa, np.array([.10, .13, .13, .002])*(.7+H*.5), 6); B.add(v, f)
+        m = M('kri%d' % i, (0, 0, .8)); fr_ = m.n('LayerWeight', Blend=.45).outputs['Facing']; o = obj(B.mesh(), m.done(m.bsdf(Base__Color=c, Roughness=.08, Transmission__Weight=.3, IOR=1.5, Emission__Color=c, Emission__Strength=m.math('ADD', .12, m.math('MULTIPLY', fr_, .8)))), None); o.data.polygons.foreach_set('use_smooth', np.zeros(len(o.data.polygons), bool)); cry.append(o)
+    bulb = [glow('b%d' % i, c, 2.6) for i, c in enumerate([(1, .2, .55), (.1, .7, 1), (1, .5, .08)])]
+    fall = M('fall', (0, 0, 1)); uv = fall.n('Mapping', Vector=fall.pos(), Scale=(6, 6, .2)).outputs[0]; nn = fall.noise(1.5, uv, 6, .6); al = fall.math('MULTIPLY', fall.ramp(nn, (.38, 0.), (.62, 1.)), fall.col()); an = al.node.name; fm = fall.done(fall.n('MixShader', i0=al, i1=fall.n('BsdfTransparent').outputs[0], i2=fall.n('Emission', Color=(.30, .75, 1.), Strength=1.6).outputs[0]).outputs[0]); fm['alpha'] = an
+    IS = [((-5.6, 21, 3.4), 3.4, 0, 'mid'), ((6.3, 27, 7.4), 3.7, 1, 'mid'), ((-4.0, 42, 15.6), 4.2, 2, 'mid'), ((-13, 34, -4), 5., 1, 'mid'), ((-17, 70, 14), 7, 0, 'far'), ((19, 80, 26), 7, 2, 'far'), ((1.2, 25, -5.0), 4.6, 2, 'mid')]
+    for k, ((x, y, z), s, i, lay) in enumerate(IS):
+        obj(island(i+12, 7, 1.55), isl, lay, (x, y, z), (0, 0, k*1.7), s); p = disc(x, y, z-.015*s, s, int(900*s/4), r, .93); scatter(p, r.rand(len(p))*6.28, .7+.7*r.rand(len(p)), tufts, lay); j = k % 2; pt = [[x-.15*s, y+.1*s, z+.1*s]]; scatter(pt, [k*1.], [.12*s+.3], [proto(trees[j][0], bk)], lay); scatter(pt, [k*1.], [.12*s+.3], [proto(trees[j][1], lm if j == 0 else lm2)], lay)
+        p = disc(x, y, z-.03*s, s, 7, r, .85); scatter(p, r.rand(7)*6.28, .45+.75*r.rand(7), cry, lay)
+        for q in disc(x, y, z, s, 6, r, .8): H = .5+.9*r.rand(); v, f = tube(bez([q, q+[.1, 0, H*.6], q+[.25, -.1, H]], 10), .022, 6); obj(mesh(v, f), bk, lay); v2, f2 = ico(3); obj(mesh(v2*np.array([1, 1, .8]), f2), bulb[r.randint(3)], lay, q+[.25, -.1, H], sc=.12)
+        if k in (1, 2, 4, 5):
+            nx, nz = 12, 40; u = np.linspace(-1, 1, nx); q = np.linspace(0, 1, nz); U, Q = np.meshgrid(u, q); w = .2*s; L = s*2.8; X = x+.1*s+U*w*(1-.4*Q)+.12*w*np.sin(Q*6); Y = y-.9*s-.5*np.sqrt(Q)*w; Z = z+.05*s-L*Q; c = (1-np.abs(U)**4)*(1-Q)**.8*smooth(0, .02, Q+.01); obj(mesh(np.stack([X, Y, Z], -1).reshape(-1, 3), gridf(nx, nz), np.repeat(c.reshape(-1, 1), 3, 1)), fm, lay)
+    # Treppe ins Nichts und eine Tür in eine andere Welt
+    st = M('stein'); n = st.noise(5, None, 8); sm = st.done(st.bsdf(Base__Color=st.mix(n, (.36, .30, .46), (.75, .68, .80)), Roughness=.55, Normal=st.bump(n, .3, .04))); B = Buf(); G = Buf(); cu = np.array([[a, b, c] for a in (-.5, .5) for b in (-.5, .5) for c in (-.5, .5)]); cf = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
+    for i in range(46): a = i*.27-1.2; c, s_ = math.cos(a), math.sin(a); Rm = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]]); p = np.array([-6.2+c*1.7, 23+s_*1.7, 3.8+i*.27]); B.add((cu*[1.5, .62, .16])@Rm.T+p, cf); G.add((cu*[1.5, .03, .03])@Rm.T+p+Rm@np.array([0, -.31, .09]), cf)
+    o = obj(B.mesh(), sm, smooth_=False); o.modifiers.new('b', 'BEVEL').width = .025; obj(G.mesh(), glow('kante', (1, .62, .2), 3.))
+    B = Buf(); a = np.linspace(0, np.pi, 24); arch = np.concatenate([[[.85, 0, 0]], np.stack([.85*np.cos(a), 0*a, 1.9+.85*np.sin(a)], -1), [[-.85, 0, 0]]]); v, f = tube(arch, .15, 4); D = np.array([1.5, 24.2, -4.35]); B.add(v*1.25+D, f); obj(B.mesh(), sm, smooth_=False); po = M('portal', (0, 0, 1)); n = po.noise(1.6, None, 6, .6, 1.5); q = arch*1.25; obj(mesh(np.vstack([[[0, 0, 1.6]], q]), [[0, i+1, i+2, i+2] for i in range(len(q)-1)]), po.done(po.n('Emission', Color=po.ramp(n, (.3, (.05, .5, 1)), (.55, (.5, 1, .95)), (.75, (1, .75, .4))), Strength=.45).outputs[0]), 'mid', D); point(D+[0, -.8, 1.6], (.3, .85, 1), 160, .6)
+    # Asteroiden
+    R_ = [proto(rock(i, 6, .5, 1.3, 0), ast) for i in range(5)]; n = 110; y = 14+r.rand(n)*150; x = (r.rand(n)-.5)*1.5*y; z = 2+(r.rand(n)-.45)*1.3*y; k = (np.hypot(x, z-6) > 6); scatter(np.stack([x, y, z], -1)[k], r.rand(k.sum(), 3)*6.28, .1+.85*r.rand(k.sum())**3*(1+y[k]*.02), R_, 'far')
+    scatter([[-2.6, 4.6, .55], [2.8, 4.9, 1.0], [1.9, 3.7, .35], [-1.9, 3.6, 4.9], [3.3, 5.6, 5.9]], r.rand(5, 3)*6, [.5, .42, .2, .16, .34], R_, 'near')
+cli('orbit', build)

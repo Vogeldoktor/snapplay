@@ -3,8 +3,9 @@ Statische Web-App (ES-Module, three.js), kein Build nötig. Start: `npx http-ser
 
 - `public/js/packs.js` Übungsbausteine (choice, pairs, order, word, sort, number, fix, multi, fill, pyr) und Prüfung der KI-Antworten. `l: 'fr'` macht einen Baustein französisch, `z: 43` zeigt die Zahl als Zehnerstäbe
 - `public/js/games.js` vierzehn Mechaniken und die Regie `direct()`
-- `public/js/worlds.js` fünf Mottos: Farben, Bauplan, Geschichte. Ein neues Motto ist ein neuer Eintrag in `WORLDS` und ein Lied in `LIEDER` (`public/js/music.js`)
-- `public/js/geo.js` Bauteile (Inseln, Treppen, Bäume, Gras), `js/life.js` Wesen, `js/post.js` Leuchten und Bildschliff
+- `public/js/worlds.js` fünf Mottos: Farben, Licht, Geschichte, Bewohner. Ein neues Motto braucht zusätzlich Bilder (`blender/`), einen Eintrag in `places.js` und Vorschaubilder in `mini.js`
+- `public/js/backdrop.js` Kulisse: in Blender gerechnete Bildebenen aus `public/welten`, die der Shader bewegt (Wind, Wasser, Wolken, Tiefe, Ruhe bei offener Frage). `js/places.js` Orte und Bewegung der Bewohner, `js/mini.js` Vorschaubilder, `js/geo.js` Material und Papierdreiecke
+- `blender/` Skripte, aus denen alle Welten und Bewohner gerechnet sind
 - `public/js/engine.js` Bühne, Himmel und «Die Welt faltet sich» (`wow()`), `js/paper.js` Faltung, `js/figures.js` Sammelfiguren, `js/audio.js` Geräusche und Vorlesen
 - `public/js/music.js` Lieder der Welten und die Klanglagen: leise beim Lesen, ruhiger Puls beim Rechnen, volle Musik beim Staunen. Warum so: `docs/lernumfeld.md`
 - `public/js/main.js` Ablauf, Meisterflug und Einstellungen, `js/book.js` Album, Logbuch und Fliegerwerkstatt

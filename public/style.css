@@ -107,3 +107,4 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 @media(max-width:340px) and (max-height:560px){.world h1{font-size:36px}.world p:not(.on){display:none}.dock .btn.big{min-height:48px}.packs button{min-height:56px}}
 @media(max-width:340px){.src:has(>[hidden]) .btn.big{font-size:17px}.src:has(>[hidden]) .btn svg{display:block}}
 @media(max-width:340px){.res>.acts:has(>:nth-child(3)){flex-wrap:wrap}.res>.acts:has(>:nth-child(3)) .btn{min-height:42px;padding:6px 8px}}
+.zoo .bild{float:right;width:92px;height:72px;margin:0 0 4px 10px;background:center/contain no-repeat}
