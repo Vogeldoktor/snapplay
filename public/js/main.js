@@ -48,7 +48,17 @@ async function intro() {
   if (!out) { line(''); await wait(calm ? 100 : 900); } want = cur = 1; sfx.whoosh();
   await fold(() => { E.ticks.delete(f); E.plane.fold(1); E.pos.set(0, -2, 5); E.auto = true; dress('tiefsee'); S.intro = true; save(); gradePick(true); });
 }
-function gradePick(first) { const g = el('div', 'grades'); for (let i = 1; i <= 10; i++) { const b = el('button', S.grade === i ? 'on' : '', String(i)); b.setAttribute('aria-label', `Klasse ${i}`); b.onclick = () => { S.grade = i; if (first) S.len = i < 4 ? 4 : 6; save(); sfx.ok(); home(); }; g.append(b); } const c = el('div', 'sheet'); c.append(el('h2', '', 'In welcher Klasse bist du?'), g, first ? el('p', 'note', 'Danach richten sich Aufgaben und Tempo. Du kannst es jederzeit ändern.') : ''); E.wantSpeed = 8; E.resetCamera(); show('mid', c); }
+// Jede Stufe trägt beide Zählweisen: «2. Klasse» und «4H» (HarmoS, zählt den Kindergarten mit und endet mit 11H)
+const grades = pick => {
+  const g = el('div', 'grades');
+  for (let i = 1; i <= 10; i++) { const b = el('button', S.grade === i ? 'on' : ''); b.setAttribute('aria-pressed', S.grade === i); b.append(el('span', '', `${i}. Klasse`), ' ', el('b', '', i < 10 ? `${i + 2}H` : 'nach 11H')); b.onclick = () => { S.grade = i; [...g.children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); pick(i); }; g.append(b); }
+  return g;
+};
+const gradeHelp = () => el('p', 'note', '4H, 4P und 4e sind die 2. Klasse. Die 1. Sek ist die 7. Klasse.');
+function gradePick(first) {
+  const g = grades(i => { if (first) S.len = i < 4 ? 4 : 6; save(); sfx.ok(); home(); }), c = el('div', 'sheet'), h = el('h2', '', 'In welcher Klasse bist du?'), fr = el('p', 'note', 'Tu es en quelle année ?'); fr.lang = 'fr';
+  c.append(h, fr, g, gradeHelp(), first ? el('p', 'note', 'Du kannst es jederzeit ändern.') : ''); E.wantSpeed = 8; E.resetCamera(); show('mid', c);
+}
 
 // ---- Startbild
 let draft = '';
@@ -111,7 +121,7 @@ function design() { const tall = E.aspect < .8; bump(); clearExtra(); E.auto = t
 const fromPack = p => ({ title: p.name, subject: p.s, pack: p.id, items: p.make(S.grade) });
 function settings() {
   const seg = (o, cur, f) => { const s = el('div', 'seg'); o.forEach(([v, t]) => { const b = el('button', v === cur ? 'on' : '', t); b.onclick = () => { f(v); save(); [...s.children].forEach(x => x.classList.toggle('on', x === b)); sfx.tap(); }; s.append(b); }); return s; }, lab = (t, x) => { const l = el('div', 'lab', t); l.append(x); return l; };
-  const c = el('div', 'sheet'), g = el('div', 'grades'); for (let i = 1; i <= 10; i++) { const b = el('button', S.grade === i ? 'on' : '', String(i)); b.onclick = () => { S.grade = i; save();[...g.children].forEach(x => x.classList.toggle('on', x === b)); }; g.append(b); }
+  const c = el('div', 'sheet'), g = el('div'); g.style.cssText = 'display:grid;gap:6px'; g.append(grades(save), gradeHelp());
   const code = el('input'); code.id = 'code'; code.type = 'text'; code.placeholder = 'SNAP-…'; code.setAttribute('aria-label', 'Flugcode'); code.style.cssText = 'flex:1;height:48px;padding:0 12px;border:2px solid;background:#fff;color:#111;font-size:16px;user-select:text;-webkit-user-select:text'; const er = el('p', 'err'), rw = el('div', 'acts'); rw.append(code, btn('Laden', async () => { try { const m = await unpack(code.value), items = clean(m.items); if (items.length < 3) throw 0; launch({ title: String(m.title || 'Flugcode').slice(0, 60), subject: String(m.subject || '').slice(0, 30), items }); } catch { er.textContent = 'Dieser Code ist unvollständig. Kopier ihn nochmals ganz.'; } }, 'btn alt'));
   const share = document.createElement('claude-share'); c.append(el('h2', '', 'Einstellungen'), lab('Klasse', g), lab('Tempo', seg([[false, 'Normal'], [true, 'Mehr Zeit']], S.slow, v => S.slow = v)), lab('Vorlesen', seg([[true, 'An'], [false, 'Aus']], voice(), v => { S.voice = v; if (!v) audio.hush(); })), lab('Flugcode von jemandem', rw), er, share, btn('Fertig', () => home())); closable(show('mid', c), () => home());
 }
