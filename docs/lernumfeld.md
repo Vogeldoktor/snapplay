@@ -15,7 +15,7 @@ Grundsatz: Solange eine Frage offen ist, tritt die Welt zurück. Nach der Antwor
 | Bach- und Brunnengeräusche verbesserten bei 8- bis 12-Jährigen das Kurzzeitgedächtnis | [Shu, Ma 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6352165) | Jede Welt hat ein leises, gleichmässiges Naturrauschen |
 | Fröhliche, vertraute Musik vor einer Aufgabe machte 5-Jährige ausdauernder und kreativer beim Zeichnen | [Schellenberg u. a. 2007](https://sites.utm.utoronto.ca/sites/sites.utm.utoronto.ca.glenn_website/files/download/PsychOfMusic2007.pdf) | Volle Musik vor dem Flug und in den Pausen |
 
-Ob Musik hilft, ist von Kind zu Kind verschieden. Darum gibt es in den Einstellungen «Musik», «Nur Natur» und «Aus».
+Ob Musik hilft, ist von Kind zu Kind verschieden. Darum gibt es in den Einstellungen «An», «Nur Natur» und «Aus».
 
 Nicht belegt, sondern abgeleitet: die genauen Lautstärken, Farbwerte und die Pause zur Halbzeit. Mit echten Kindern ist das noch nicht geprüft.
 
