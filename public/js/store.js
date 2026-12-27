@@ -1,6 +1,6 @@
 // Merkt sich alles im Browser. Mit Eltern-Konto gleicht account.js den Stand zusätzlich mit der Datenbank ab.
 // Fehler kommen in die Knüllkiste und tauchen nach 1, 3 und 7 Tagen wieder auf.
-const KEY = 'snapplay.v2', WHO = 'snapplay.kind', base = { grade: 0, sound: true, slow: false, len: 6, world: 'tiefsee', seen: {}, flights: {}, stars: {}, figs: [], box: [], streak: 0, last: '', days: 0, today: 0, best: 0, met: {}, gold: {}, paint: '', trail: 0, voice: null, final: false, recent: [], trips: [], intro: false, t: 0 };
+const KEY = 'snapplay.v2', WHO = 'snapplay.kind', base = { grade: 0, sound: true, music: 'an', slow: false, len: 6, world: 'tiefsee', seen: {}, flights: {}, stars: {}, figs: [], box: [], streak: 0, last: '', days: 0, today: 0, best: 0, met: {}, gold: {}, paint: '', trail: 0, voice: null, final: false, recent: [], trips: [], intro: false, t: 0 };
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll oder gesperrt, ohne Speicher spielbar */ } };
 // Jedes Kind hat einen eigenen Stand. Ohne Konto gibt es genau einen.
 export let kid = get(WHO); const key = () => kid ? `${KEY}.${kid.id}` : KEY;
